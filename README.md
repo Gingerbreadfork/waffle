@@ -151,6 +151,7 @@ place of Ctrl.
 | --- | --- |
 | Switch between reading and writing | Ctrl+E |
 | Back to reading | Esc |
+| Go to a heading | Ctrl+Shift+O |
 | Edit the paragraph under the pointer | Ctrl+double-click it while reading |
 | Focus mode | Focus, in the bottom bar |
 | Page width | Page width, in the menu at the top right |
@@ -290,8 +291,7 @@ preferences live in the web view's local storage.
 Waffle is not a split-pane previewer and will not become a rich text editor. Live preview,
 WYSIWYG editing, plugins, cloud sync and accounts are out of scope.
 
-Things that might land: an outline in the writing room, maths and diagrams, and macOS
-packages.
+Things that might land: maths and diagrams, and macOS packages.
 
 ## Building from source
 

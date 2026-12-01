@@ -6,6 +6,7 @@
   import Strip from './components/Strip.svelte';
   import Shelf from './components/Shelf.svelte';
   import Toasts from './components/Toasts.svelte';
+  import Outline from './components/Outline.svelte';
 
   const ws = new Workspace();
   setWorkspace(ws);
@@ -42,6 +43,9 @@
   </main>
   <Strip />
   <Shelf />
+  {#if ws.outlineOpen}
+    <Outline />
+  {/if}
   <Toasts />
   {#if ws.dropping}
     <div class="drop-hint"><span>{ws.dropLabel}</span></div>

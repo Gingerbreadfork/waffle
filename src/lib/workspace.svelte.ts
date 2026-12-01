@@ -6,7 +6,7 @@ import { confirm, message } from '@tauri-apps/plugin-dialog';
 import type { WaffleDoc } from './types';
 import { openLibrary, type Library } from './library';
 import * as files from './files';
-import { deriveTitle, snippet, docStats, renderMarkdown, needsMoreLanguages, loadAllLanguages } from './markdown';
+import { deriveTitle, snippet, docStats, renderMarkdown, needsMoreLanguages, loadAllLanguages, outline, type TocEntry } from './markdown';
 import { exportPage } from './export';
 import { settings, storedTheme, systemTheme, saveTheme, type Theme } from './settings';
 import { toasts } from './toasts.svelte';
@@ -61,6 +61,7 @@ export class Workspace {
   shelfOpen = $state(false);
   menuOpen = $state(false);
   findOpen = $state(false);
+  outlineOpen = $state(false);
   dropping = $state(false);
   dropLabel = $state('Drop to open');
   saving = $state(false);
@@ -813,6 +814,24 @@ export class Workspace {
     else this.editor?.find();
   }
 
+  headings(): TocEntry[] {
+    this.syncEditor();
+    return this.current ? outline(this.current.content) : [];
+  }
+
+  // Goes to a heading in whichever room is showing.
+  async jumpTo(entry: TocEntry): Promise<void> {
+    this.outlineOpen = false;
+    await tick();
+    if (this.mode === 'read') {
+      this.reader?.scrollToId(entry.id);
+      this.reader?.focus();
+    } else {
+      this.editor?.scrollToLine(entry.line, BAR_INSET + 24, true);
+      this.editor?.focus();
+    }
+  }
+
   closeFind(): void {
     this.findOpen = false;
     this.reader?.focus();
@@ -899,6 +918,10 @@ export class Workspace {
 
   handleKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
+      if (this.outlineOpen) {
+        this.outlineOpen = false;
+        return;
+      }
       if (this.menuOpen) {
         this.menuOpen = false;
         return;
@@ -930,7 +953,8 @@ export class Workspace {
         break;
       case 'o':
         event.preventDefault();
-        void this.openFile();
+        if (event.shiftKey) this.outlineOpen = !this.outlineOpen;
+        else void this.openFile();
         break;
       case 'n':
         event.preventDefault();

@@ -289,6 +289,13 @@ function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): s
   return body.innerHTML;
 }
 
+// The document's headings, without rendering it.
+export function outline(src: string): TocEntry[] {
+  const env: Env = {};
+  md.parse(src, env);
+  return env.toc ?? [];
+}
+
 export function docStats(src: string): { words: number; minutes: number } {
   const text = splitFrontMatter(src)
     .body.replace(/(`{3,}|~{3,})[\s\S]*?\1/g, ' ')
