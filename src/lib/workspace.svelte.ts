@@ -126,6 +126,8 @@ export class Workspace {
     } finally {
       this.ready = true;
     }
+    // The window starts hidden so it never opens on an unthemed frame.
+    if (this.native) requestAnimationFrame(() => void getCurrentWindow().show());
 
     if (this.native) {
       void this.attachNative();

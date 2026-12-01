@@ -75,6 +75,14 @@ pub fn run() {
                 app.handle()
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
             }
+            // The page shows the window once it has painted. This catches a page that never does.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(3));
+                if let Some(window) = handle.get_webview_window("main") {
+                    let _ = window.show();
+                }
+            });
             let args: Vec<String> = std::env::args_os()
                 .skip(1)
                 .filter_map(|arg| arg.into_string().ok())
