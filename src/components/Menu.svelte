@@ -61,7 +61,7 @@
     <button role="menuitem" class="update" onclick={() => run(() => ws.installUpdate())}>Restart to update<kbd>{ws.updateVersion}</kbd></button>
     <hr />
   {/if}
-  <button role="menuitem" onclick={() => run(() => ws.newDoc())}>New document</button>
+  <button role="menuitem" onclick={() => run(() => ws.newDoc())}>New document<kbd>{ws.modKey} N</kbd></button>
   <button role="menuitem" onclick={() => run(() => ws.openFile())}>Open file<kbd>{ws.modKey} O</kbd></button>
   <button role="menuitem" onclick={() => run(() => ws.save())}>
     {ws.current?.path ? `Save to ${ws.current.fileName}` : 'Save to file'}<kbd>{ws.modKey} S</kbd>

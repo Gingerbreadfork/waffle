@@ -178,7 +178,9 @@ place of Ctrl.
 | Open a Markdown file | Ctrl+O |
 | Save to a file, save as | Ctrl+S, Ctrl+Shift+S |
 | Print | Ctrl+P |
-| New document, export, copy, delete | The menu at the top right |
+| New document | Ctrl+N |
+| Close the window, quit | Ctrl+W, Ctrl+Q |
+| Export, copy, delete | The menu at the top right |
 
 ### Small things you'll notice
 

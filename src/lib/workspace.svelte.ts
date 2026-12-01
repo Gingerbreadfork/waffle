@@ -870,6 +870,17 @@ export class Workspace {
         event.preventDefault();
         void this.openFile();
         break;
+      case 'n':
+        event.preventDefault();
+        void this.newDoc();
+        break;
+      case 'w':
+      case 'q':
+        // macOS has these in its app menu; elsewhere they close the window, which asks about unsaved files first.
+        if (this.isMac || !this.native) break;
+        event.preventDefault();
+        void getCurrentWindow().close();
+        break;
       case '\\':
         event.preventDefault();
         this.shelfOpen = !this.shelfOpen;
