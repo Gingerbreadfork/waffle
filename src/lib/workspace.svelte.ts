@@ -352,30 +352,46 @@ export class Workspace {
     const doc = this.current;
     if (!doc) return;
     const name = files.fileNameFor(doc.title);
-    if (this.native) {
-      const path = await files.saveFileDialog(name, 'md');
-      if (!path) return;
-      doc.path = path;
-      doc.fileName = files.baseName(path);
-      await this.writeDoc(doc, path);
-    } else {
+    if (!this.native) {
       files.downloadText(name, doc.content);
       toasts.show(`Downloaded ${name}`);
+      return;
+    }
+    let path: string | null;
+    try {
+      path = await files.saveFileDialog(name, 'md');
+    } catch (err) {
+      console.error(err);
+      toasts.show("Couldn't open the save dialog");
+      return;
+    }
+    if (!path || !(await this.writeDoc(doc, path))) return;
+    // The file now holds this document, so another entry for it becomes a plain document.
+    for (const other of this.docs) {
+      if (other === doc || other.path !== path) continue;
+      other.path = other.fileName = other.diskContent = undefined;
+      void this.persist(other);
     }
   }
 
-  private async writeDoc(doc: WaffleDoc, path: string): Promise<void> {
+  // Writes the document to `path` and, once that succeeds, makes it the document's file.
+  private async writeDoc(doc: WaffleDoc, path: string): Promise<boolean> {
+    const name = files.baseName(path);
+    // Typing can continue while the file is written, so only the text sent counts as saved.
+    const text = doc.content;
     try {
-      // Typing can continue while the file is written, so only the text sent counts as saved.
-      const text = doc.content;
       await files.writeFile(path, files.encodeText(text, doc.eol, doc.bom));
-      doc.diskContent = text;
-      this.schedulePersist(doc, 0);
-      toasts.show(`Saved ${doc.fileName}`);
     } catch (err) {
       console.error(err);
-      toasts.show(`Couldn't save ${doc.fileName}`);
+      toasts.show(`Couldn't save ${name}`);
+      return false;
     }
+    doc.path = path;
+    doc.fileName = name;
+    doc.diskContent = text;
+    this.schedulePersist(doc, 0);
+    toasts.show(`Saved ${name}`);
+    return true;
   }
 
   async deleteDoc(id: string): Promise<void> {
