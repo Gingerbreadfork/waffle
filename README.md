@@ -201,6 +201,8 @@ the file except the one character a task checkbox changes.
 - Typographic quotes and dashes exist only on the page. Your file keeps its straight quotes.
 - Saving writes the editor's text and nothing else. A file with no trailing newline doesn't
   gain one.
+- Line endings stay as the file had them, CRLF or LF, and so does a byte order mark. A file
+  that isn't UTF-8 text is refused rather than opened and quietly re-encoded.
 - Undo history is per document and never crosses into another one.
 
 ## Design

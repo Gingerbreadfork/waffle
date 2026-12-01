@@ -2,16 +2,45 @@ import { isTauri, invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { readFile as readBytes, writeTextFile } from '@tauri-apps/plugin-fs';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
 export const native = isTauri();
 
-export interface OpenedFile {
+export type Eol = '\n' | '\r\n';
+
+// A file's text with its line endings made LF, and what is needed to write it back the same way.
+export interface DiskText {
+  text: string;
+  eol: Eol;
+  bom: boolean;
+}
+
+export interface OpenedFile extends DiskText {
   path?: string;
   name: string;
-  text: string;
+}
+
+export class NotTextError extends Error {}
+
+export function decodeText(bytes: Uint8Array): DiskText {
+  const bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  let raw: string;
+  try {
+    raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bom ? bytes.subarray(3) : bytes);
+  } catch {
+    throw new NotTextError("isn't UTF-8 text");
+  }
+  // Text never holds a NUL character, but images and other binary files do.
+  if (raw.includes('\0')) throw new NotTextError("isn't a text file");
+  const crlf = raw.match(/\r\n/g)?.length ?? 0;
+  const lf = (raw.match(/\n/g)?.length ?? 0) - crlf;
+  return { text: crlf ? raw.replace(/\r\n/g, '\n') : raw, eol: crlf > lf ? '\r\n' : '\n', bom };
+}
+
+export function encodeText(text: string, eol: Eol = '\n', bom = false): string {
+  return (bom ? '\uFEFF' : '') + (eol === '\r\n' ? text.replace(/\n/g, '\r\n') : text);
 }
 
 const markdownFilters = [{ name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'txt'] }];
@@ -60,15 +89,19 @@ export async function openFileDialog(): Promise<OpenedFile | null> {
   if (native) {
     const path = await open({ multiple: false, directory: false, filters: markdownFilters, title: 'Open a Markdown file' });
     if (!path) return null;
-    return { path, name: baseName(path), text: await readTextFile(path) };
+    return { path, name: baseName(path), ...(await readFile(path)) };
   }
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.md,.markdown,.mdown,.txt,text/markdown,text/plain';
     input.onchange = async () => {
       const file = input.files?.[0];
-      resolve(file ? { name: file.name, text: await file.text() } : null);
+      try {
+        resolve(file ? { name: file.name, ...decodeText(new Uint8Array(await file.arrayBuffer())) } : null);
+      } catch (err) {
+        reject(err);
+      }
     };
     input.oncancel = () => resolve(null);
     input.click();
@@ -84,8 +117,8 @@ export function onOpenedFiles(handler: () => void): Promise<UnlistenFn> {
   return listen('opened-files', handler);
 }
 
-export function readFile(path: string): Promise<string> {
-  return readTextFile(path);
+export async function readFile(path: string): Promise<DiskText> {
+  return decodeText(await readBytes(path));
 }
 
 export function writeFile(path: string, text: string): Promise<void> {

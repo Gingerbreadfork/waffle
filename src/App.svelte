@@ -28,7 +28,7 @@
     event.preventDefault();
     ws.dropping = false;
     const file = event.dataTransfer?.files[0];
-    if (file) await ws.openDroppedFile(file.name, await file.text());
+    if (file) await ws.openDroppedFile(file);
   }
 </script>
 

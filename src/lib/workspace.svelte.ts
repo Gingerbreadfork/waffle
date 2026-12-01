@@ -245,13 +245,18 @@ export class Workspace {
 
   // A clean document follows the file. One with unsaved changes keeps the disk
   // text they were made against, so saving can tell the file has changed since.
-  private takeDiskText(doc: WaffleDoc, text: string): void {
+  private takeDiskText(doc: WaffleDoc, disk: files.DiskText): void {
+    const { text, eol, bom } = disk;
     if (doc.content === doc.diskContent) {
       doc.diskContent = text;
       this.applyContent(doc, text);
     } else if (doc.content === text) {
       doc.diskContent = text;
+    } else {
+      return;
     }
+    doc.eol = eol;
+    doc.bom = bom;
   }
 
   private applyContent(doc: WaffleDoc, text: string): void {
@@ -273,17 +278,17 @@ export class Workspace {
       if (file) await this.adoptFile(file);
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't open that file");
+      toasts.show(err instanceof files.NotTextError ? `That file ${err.message}` : "Couldn't open that file");
     }
   }
 
   async openPath(path: string): Promise<void> {
     try {
-      const text = await files.readFile(path);
-      await this.adoptFile({ path, name: files.baseName(path), text });
+      await this.adoptFile({ path, name: files.baseName(path), ...(await files.readFile(path)) });
     } catch (err) {
       console.error(err);
-      toasts.show(`Couldn't open ${files.baseName(path)}`);
+      const name = files.baseName(path);
+      toasts.show(err instanceof files.NotTextError ? `${name} ${err.message}` : `Couldn't open ${name}`);
     }
   }
 
@@ -291,19 +296,19 @@ export class Workspace {
     for (const path of await files.takeOpenedFiles()) await this.openPath(path);
   }
 
-  async openDroppedFile(name: string, text: string): Promise<void> {
-    await this.adoptFile({ name, text });
+  async openDroppedFile(file: File): Promise<void> {
+    try {
+      await this.adoptFile({ name: file.name, ...files.decodeText(new Uint8Array(await file.arrayBuffer())) });
+    } catch (err) {
+      console.error(err);
+      toasts.show(err instanceof files.NotTextError ? `${file.name} ${err.message}` : `Couldn't open ${file.name}`);
+    }
   }
 
   private async adoptFile(file: files.OpenedFile): Promise<void> {
-    // Text never holds a NUL character, but images and other binary files do.
-    if (file.text.includes('\0')) {
-      toasts.show(`${file.name} isn't a text file`);
-      return;
-    }
     const existing = file.path ? this.docs.find((d) => d.path === file.path) : undefined;
     if (existing) {
-      this.takeDiskText(existing, file.text);
+      this.takeDiskText(existing, file);
       await this.openDoc(existing.id);
       return;
     }
@@ -311,6 +316,8 @@ export class Workspace {
       path: file.path,
       fileName: file.name,
       diskContent: file.path ? file.text : undefined,
+      eol: file.eol,
+      bom: file.bom,
     });
     this.docs.push(doc);
     await this.persist(doc);
@@ -328,7 +335,7 @@ export class Workspace {
   private async mayOverwrite(doc: WaffleDoc, path: string): Promise<boolean> {
     let text: string;
     try {
-      text = await files.readFile(path);
+      ({ text } = await files.readFile(path));
     } catch {
       return true;
     }
@@ -359,7 +366,7 @@ export class Workspace {
 
   private async writeDoc(doc: WaffleDoc, path: string): Promise<void> {
     try {
-      await files.writeFile(path, doc.content);
+      await files.writeFile(path, files.encodeText(doc.content, doc.eol, doc.bom));
       doc.diskContent = doc.content;
       this.schedulePersist(doc, 0);
       toasts.show(`Saved ${doc.fileName}`);

@@ -14,7 +14,7 @@
     "process:allow-restart",
     "fs:default",
     {
-      "identifier": "fs:allow-read-text-file",
+      "identifier": "fs:allow-read-file",
       "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
     },
     {
