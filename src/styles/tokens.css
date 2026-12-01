@@ -26,8 +26,9 @@
   --measure: 42rem;
   --bar-h: 52px;
   --strip-h: 34px;
-  --read-size: 1.1875rem;
-  --editor-size: 1.0625rem;
+  --text-scale: 1;
+  --read-size: calc(1.1875rem * var(--text-scale));
+  --editor-size: calc(1.0625rem * var(--text-scale));
 
   --r-sm: 6px;
   --r-md: 10px;

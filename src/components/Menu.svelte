@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getWorkspace, PAGE_WIDTHS } from '../lib/workspace.svelte';
+  import { getWorkspace, PAGE_WIDTHS, TEXT_SCALES } from '../lib/workspace.svelte';
 
   const ws = getWorkspace();
   let root = $state<HTMLElement>();
@@ -68,6 +68,31 @@
       {#each PAGE_WIDTHS as width (width.id)}
         <button role="menuitemradio" aria-checked={width.id === ws.pageWidth} onclick={() => ws.setPageWidth(width.id)}>{width.label}</button>
       {/each}
+    </div>
+  </div>
+  <div class="size" role="group" aria-labelledby="size-label">
+    <span id="size-label">Text size</span>
+    <div class="stepper">
+      <button
+        role="menuitem"
+        aria-label="Smaller text"
+        data-tip="Smaller"
+        data-key="{ws.modKey} −"
+        disabled={ws.textScale === TEXT_SCALES[0]}
+        onclick={() => ws.stepTextScale(-1)}>A<sub>−</sub></button
+      >
+      <button role="menuitem" class="value" aria-label="Reset text size" data-tip="Reset" data-key="{ws.modKey} 0" onclick={() => ws.stepTextScale(0)}
+        >{Math.round(ws.textScale * 100)}%</button
+      >
+      <button
+        role="menuitem"
+        aria-label="Larger text"
+        data-tip="Larger"
+        data-key="{ws.modKey} +"
+        data-tip-align="end"
+        disabled={ws.textScale === TEXT_SCALES.at(-1)}
+        onclick={() => ws.stepTextScale(1)}>A<sub>+</sub></button
+      >
     </div>
   </div>
   <button role="menuitemcheckbox" class="check" aria-checked={ws.contentsEnabled} onclick={() => ws.toggleContentsEnabled()}>
@@ -174,6 +199,62 @@
     padding: 0.4rem 0.65rem 0.5rem;
     font-size: 0.8375rem;
     color: var(--ink);
+  }
+
+  .size {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0.65rem 0.45rem;
+    font-size: 0.8375rem;
+    color: var(--ink);
+  }
+
+  .stepper {
+    display: flex;
+    padding: 3px;
+    background: var(--bg-chrome);
+    border-radius: 9px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--line) 80%, transparent);
+  }
+
+  .stepper button {
+    height: 24px;
+    min-width: 32px;
+    padding: 0 0.4rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 620;
+    color: var(--ink-soft);
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
+
+  .stepper button sub {
+    font-size: 0.7em;
+    vertical-align: baseline;
+    margin-left: 1px;
+  }
+
+  .stepper .value {
+    min-width: 46px;
+    font-weight: 560;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stepper button:hover:not(:disabled),
+  .stepper button:focus-visible {
+    color: var(--ink-strong);
+    background: color-mix(in oklab, var(--golden) 16%, transparent);
+    outline: none;
+  }
+
+  .stepper button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .seg {

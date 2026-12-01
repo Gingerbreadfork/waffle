@@ -8,6 +8,6 @@
 
 @media (max-width: 640px) {
   :root {
-    --editor-size: 1rem;
+    --editor-size: calc(1rem * var(--text-scale));
   }
 }

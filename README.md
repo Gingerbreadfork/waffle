@@ -40,8 +40,9 @@ file.
 
 **Lets you set the page.** Click Contents above the table of contents to fold it away, and
 again to bring it back. The menu sets the page width: narrow, medium, wide, or the full
-window. Both rooms share the width, so the switch between them still feels like the same
-sheet, and changing it keeps your place.
+window, and the text size, from 85% to 150%. Ctrl+= and Ctrl+- step the size and Ctrl+0
+resets it. Both rooms share the width and size, so the switch between them still feels like
+the same sheet, and changing either keeps your place.
 
 **Renders all of it.** Headings, lists, task lists, quotes, tables, footnotes, images with
 captions, fenced code with syntax highlighting and a copy button, raw HTML (sanitised), and
@@ -150,6 +151,7 @@ place of Ctrl.
 | Edit the paragraph under the pointer | Double-click it while reading |
 | Focus mode | Focus, in the bottom bar |
 | Page width | Page width, in the menu at the top right |
+| Larger, smaller, reset text | Ctrl+=, Ctrl+-, Ctrl+0 |
 
 | Reading | |
 | --- | --- |
@@ -277,8 +279,7 @@ preferences live in the web view's local storage.
 Waffle is not a split-pane previewer and will not become a rich text editor. Live preview,
 WYSIWYG editing, plugins, cloud sync and accounts are out of scope.
 
-Things that might land: a text size control, an outline in the
-writing room, maths and diagrams, pasting images, and macOS packages.
+Things that might land: an outline in the writing room, maths and diagrams, pasting images, and macOS packages.
 
 ## Building from source
 

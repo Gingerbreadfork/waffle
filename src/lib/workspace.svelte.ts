@@ -40,6 +40,9 @@ export const PAGE_WIDTHS: { id: PageWidth; label: string; rem: number | null }[]
   { id: 'full', label: 'Full', rem: null },
 ];
 
+// Steps for the size of the text in both rooms, as a factor of the designed size.
+export const TEXT_SCALES = [0.85, 0.92, 1, 1.08, 1.17, 1.27, 1.38, 1.5];
+
 export class Workspace {
   docs = $state<WaffleDoc[]>([]);
   current = $state<WaffleDoc | null>(null);
@@ -48,6 +51,7 @@ export class Workspace {
   focus = $state(false);
   spellcheck = $state(true);
   pageWidth = $state<PageWidth>('medium');
+  textScale = $state(1);
   showContents = $state(true);
   contentsEnabled = $state(true);
   shelfOpen = $state(false);
@@ -63,7 +67,11 @@ export class Workspace {
   progress = $state(0);
   updateVersion = $state<string | null>(null);
 
-  measureRem = $derived(PAGE_WIDTHS.find((w) => w.id === this.pageWidth)?.rem ?? null);
+  // The column grows with the text so a line keeps about the same number of characters.
+  measureRem = $derived.by(() => {
+    const rem = PAGE_WIDTHS.find((w) => w.id === this.pageWidth)?.rem;
+    return rem ? rem * this.textScale : null;
+  });
   sortedDocs = $derived([...this.docs].sort((a, b) => b.updatedAt - a.updatedAt));
   dirty = $derived(!!this.current?.path && this.current.content !== this.current.diskContent);
   saveLabel = $derived.by(() => {
@@ -98,6 +106,8 @@ export class Workspace {
     this.spellcheck = settings.get('spellcheck', true);
     const width = settings.get<string>('pageWidth', 'medium');
     if (PAGE_WIDTHS.some((w) => w.id === width)) this.pageWidth = width as PageWidth;
+    const scale = settings.get('textScale', 1);
+    if (TEXT_SCALES.includes(scale)) this.applyTextScale(scale);
     this.showContents = settings.get('contents', true);
     this.contentsEnabled = settings.get('contentsEnabled', true);
 
@@ -662,10 +672,32 @@ export class Workspace {
 
   async setPageWidth(width: PageWidth): Promise<void> {
     if (width === this.pageWidth) return;
-    // The text reflows, so put the line that was at the top of the screen back there.
+    await this.keepPlace(() => {
+      this.pageWidth = width;
+      settings.set('pageWidth', width);
+    });
+  }
+
+  // One step smaller or larger, or back to the designed size for 0.
+  async stepTextScale(by: -1 | 0 | 1): Promise<void> {
+    const index = TEXT_SCALES.indexOf(this.textScale);
+    const next = by === 0 ? 1 : TEXT_SCALES[Math.min(Math.max(index + by, 0), TEXT_SCALES.length - 1)];
+    if (next === this.textScale) return;
+    await this.keepPlace(() => {
+      this.applyTextScale(next);
+      settings.set('textScale', next);
+    });
+  }
+
+  private applyTextScale(scale: number): void {
+    this.textScale = scale;
+    document.documentElement.style.setProperty('--text-scale', String(scale));
+  }
+
+  // The text reflows, so put the line that was at the top of the screen back there.
+  private async keepPlace(change: () => void): Promise<void> {
     const anchor = this.mode === 'read' ? this.reader?.anchor() : this.editor?.anchor();
-    this.pageWidth = width;
-    settings.set('pageWidth', width);
+    change();
     await tick();
     this.editor?.relayout();
     if (!anchor) return;
@@ -735,6 +767,19 @@ export class Workspace {
         if (event.defaultPrevented) break;
         event.preventDefault();
         this.find();
+        break;
+      case '=':
+      case '+':
+        event.preventDefault();
+        void this.stepTextScale(1);
+        break;
+      case '-':
+        event.preventDefault();
+        void this.stepTextScale(-1);
+        break;
+      case '0':
+        event.preventDefault();
+        void this.stepTextScale(0);
         break;
       case 'g':
         if (!this.findOpen || this.mode !== 'read') break;
