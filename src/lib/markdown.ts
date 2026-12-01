@@ -31,6 +31,24 @@ export function needsMoreLanguages(src: string): boolean {
   return false;
 }
 
+// Maths is rendered by KaTeX, which loads the first time a page has a $ formula.
+let mathLoading: Promise<void> | null = null;
+let mathReady = false;
+
+export function needsMath(src: string): boolean {
+  return !mathReady && /\$\$[\s\S]+?\$\$|(?:^|[^\\$])\$[^\s$](?:[^$\n]*?[^\s\\$])?\$(?!\d)/m.test(src);
+}
+
+export function loadMath(): Promise<void> {
+  mathLoading ??= Promise.all([import('@vscode/markdown-it-katex'), import('katex/dist/katex.min.css')]).then(([module]) => {
+    // The plugin is CommonJS, so its function may sit one default deeper.
+    const plugin = (module.default as unknown as { default?: typeof module.default }).default ?? module.default;
+    md.use(plugin, { throwOnError: false });
+    mathReady = true;
+  });
+  return mathLoading;
+}
+
 export function loadAllLanguages(): Promise<void> {
   allLanguages ??= import('highlight.js').then(({ default: full }) => {
     hljs = full;
@@ -64,11 +82,12 @@ md.use(sourceLines);
 const defaultFence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
-  const html = defaultFence(tokens, idx, options, env, self);
   const lang = token.info.trim().split(/\s+/)[0] ?? '';
-  const attrs =
-    (token.map ? ` data-line="${token.map[0]}" data-line-end="${token.map[1]}"` : '') +
-    (lang ? ` data-lang="${md.utils.escapeHtml(lang)}"` : '');
+  const lines = token.map ? ` data-line="${token.map[0]}" data-line-end="${token.map[1]}"` : '';
+  // Mermaid diagrams are drawn by the reader once the page is on screen.
+  if (lang === 'mermaid') return `<div class="diagram"${lines}><pre class="diagram-source">${md.utils.escapeHtml(token.content)}</pre></div>\n`;
+  const html = defaultFence(tokens, idx, options, env, self);
+  const attrs = lines + (lang ? ` data-lang="${md.utils.escapeHtml(lang)}"` : '');
   return html.replace(/^<pre/, `<pre class="code-block"${attrs}`);
 };
 
@@ -266,13 +285,15 @@ function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): s
   if (bare) {
     // A saved page can't change the file, so its task boxes only show their state.
     for (const box of doc.querySelectorAll('input.task-check')) box.setAttribute('disabled', '');
+    // MathML alone needs no stylesheet or fonts, so it's what a saved page keeps.
+    for (const el of doc.querySelectorAll('.katex-html')) el.remove();
     for (const el of doc.querySelectorAll('[data-line]')) {
       el.removeAttribute('data-line');
       el.removeAttribute('data-line-end');
     }
     return body.innerHTML;
   }
-  for (const pre of doc.querySelectorAll('pre')) {
+  for (const pre of doc.querySelectorAll('pre:not(.diagram-source)')) {
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'code-copy';

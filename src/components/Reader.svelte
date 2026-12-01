@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getWorkspace, BAR_INSET } from '../lib/workspace.svelte';
-  import { renderMarkdown, needsMoreLanguages, loadAllLanguages } from '../lib/markdown';
+  import { renderMarkdown, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from '../lib/markdown';
+  import { drawDiagrams } from '../lib/diagrams';
   import { openExternal, localImageSrc, native } from '../lib/files';
   import Find from './Find.svelte';
 
@@ -13,15 +14,23 @@
   let viewWidth = $state(0);
 
   const docPath = $derived(native ? ws.current?.path : undefined);
-  // Bumped once more highlighting languages have loaded, to render the page again.
-  let languages = $state(0);
+  // Bumped once more highlighting languages or maths have loaded, to render the page again.
+  let loaded = $state(0);
   const rendered = $derived.by(() => {
-    void languages;
+    void loaded;
     return renderMarkdown(ws.readSource, { resolveImage: docPath ? (src) => localImageSrc(src, docPath) : undefined });
   });
 
   $effect(() => {
-    if (needsMoreLanguages(ws.readSource)) void loadAllLanguages().then(() => languages++);
+    if (needsMoreLanguages(ws.readSource)) void loadAllLanguages().then(() => loaded++);
+    if (needsMath(ws.readSource)) void loadMath().then(() => loaded++);
+  });
+
+  // Diagrams are drawn once the page is on screen, and again when the theme changes.
+  $effect(() => {
+    void rendered;
+    const theme = ws.theme;
+    if (article) void drawDiagrams(article, theme);
   });
   const tocEntries = $derived(rendered.toc.filter((entry) => entry.level <= 3));
   const empty = $derived(ws.readSource.trim() === '');

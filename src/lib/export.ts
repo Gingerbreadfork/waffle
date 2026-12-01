@@ -34,6 +34,7 @@ ${tokens}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); }
 main.paper { max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem 8rem; }
+@media (prefers-color-scheme: dark) { .diagram-svg svg { background: #f7f4ee; border-radius: 10px; padding: 0.75rem; } }
 ${reader}
 ${hljs}
 </style>

@@ -45,7 +45,8 @@ resets it. Both rooms share the width and size, so the switch between them still
 the same sheet, and changing either keeps your place.
 
 **Renders all of it.** Headings, lists, task lists, quotes, tables, footnotes, images with
-captions, fenced code with syntax highlighting and a copy button, raw HTML (sanitised), and
+captions, fenced code with syntax highlighting and a copy button, maths between `$` or `$$`
+set by KaTeX, Mermaid diagrams drawn in the page's own colours, raw HTML (sanitised), and
 links that open in your browser. Horizontal rules are drawn as a row of three waffle
 pockets.
 
@@ -293,7 +294,7 @@ preferences live in the web view's local storage.
 Waffle is not a split-pane previewer and will not become a rich text editor. Live preview,
 WYSIWYG editing, plugins, cloud sync and accounts are out of scope.
 
-Things that might land: maths and diagrams, and macOS packages.
+Things that might land: macOS packages.
 
 ## Building from source
 

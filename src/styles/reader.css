@@ -429,6 +429,46 @@
 
 /* Find on the page, in the same golds as the editor's search matches */
 
+/* Diagrams and maths */
+
+.paper .diagram {
+  margin: 1.75rem 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.paper .diagram .diagram-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.paper .diagram[data-drawn] .diagram-source {
+  display: none;
+}
+
+.paper .diagram-error .diagram-source {
+  display: block !important;
+  text-align: left;
+}
+
+.paper .diagram-error .diagram-svg {
+  font-family: var(--font-ui);
+  font-variation-settings: var(--ui-axes);
+  font-size: 0.75rem;
+  color: var(--berry);
+  text-align: left;
+}
+
+.paper .katex {
+  font-size: 1.08em;
+}
+
+.paper .katex-block {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* Front matter: the file's properties, folded away above the text */
 
 .paper details.front-matter {

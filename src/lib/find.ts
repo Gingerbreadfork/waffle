@@ -6,7 +6,8 @@ const BLOCKS = new Set([
   'H6', 'LI', 'OL', 'P', 'PRE', 'SECTION', 'SUMMARY', 'TABLE', 'TD', 'TH', 'TR', 'UL',
 ]);
 
-const SKIP = '.code-copy, .code-lang';
+// Controls, a diagram's hidden source and the MathML copy of each formula.
+const SKIP = '.code-copy, .code-lang, .diagram-source, .katex-mathml';
 
 // Quotes and dashes are typographic only on the page, so plain ones typed in the box still match.
 function fold(text: string): string {

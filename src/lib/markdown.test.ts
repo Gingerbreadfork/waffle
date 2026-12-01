@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, deriveTitle, snippet, docStats, needsMoreLanguages, loadAllLanguages } from './markdown';
+import { renderMarkdown, deriveTitle, snippet, docStats, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from './markdown';
 
 describe('renderMarkdown', () => {
   it('marks blocks with their source lines', () => {
@@ -107,5 +107,27 @@ describe('highlighting languages', () => {
     await loadAllLanguages();
     expect(needsMoreLanguages(src)).toBe(false);
     expect(renderMarkdown(src).html).toContain('hljs-');
+  });
+});
+
+describe('maths and diagrams', () => {
+  it('spots formulas but not prices', () => {
+    expect(needsMath('Euler: $e^{i\\pi} + 1 = 0$')).toBe(true);
+    expect(needsMath('$$\nx^2\n$$')).toBe(true);
+    expect(needsMath('It costs $5 or $10.')).toBe(false);
+  });
+
+  it('renders formulas once maths has loaded, keeping only MathML for saved pages', async () => {
+    await loadMath();
+    expect(renderMarkdown('Area $\\pi r^2$.').html).toContain('class="katex"');
+    const bare = renderMarkdown('Area $\\pi r^2$.', { bare: true }).html;
+    expect(bare).toContain('<math');
+    expect(bare).not.toContain('katex-html');
+  });
+
+  it('leaves Mermaid fences as diagram blocks with their source', () => {
+    const { html } = renderMarkdown('```mermaid\ngraph LR\n  A --> B\n```\n');
+    expect(html).toContain('<div class="diagram" data-line="0" data-line-end="4"><pre class="diagram-source">graph LR\n  A --&gt; B\n</pre></div>');
+    expect(html).not.toContain('code-copy');
   });
 });

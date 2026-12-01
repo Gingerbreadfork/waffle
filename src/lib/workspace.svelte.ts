@@ -6,7 +6,19 @@ import { confirm, message } from '@tauri-apps/plugin-dialog';
 import type { WaffleDoc } from './types';
 import { openLibrary, type Library } from './library';
 import * as files from './files';
-import { deriveTitle, snippet, docStats, renderMarkdown, needsMoreLanguages, loadAllLanguages, outline, type TocEntry } from './markdown';
+import {
+  deriveTitle,
+  snippet,
+  docStats,
+  renderMarkdown,
+  needsMoreLanguages,
+  loadAllLanguages,
+  needsMath,
+  loadMath,
+  outline,
+  type TocEntry,
+} from './markdown';
+import { drawDiagrams } from './diagrams';
 import { exportPage } from './export';
 import { settings, storedTheme, systemTheme, saveTheme, type Theme } from './settings';
 import { toasts } from './toasts.svelte';
@@ -604,7 +616,13 @@ export class Workspace {
     const doc = this.current;
     if (!doc) return;
     if (needsMoreLanguages(doc.content)) await loadAllLanguages();
-    const { html } = renderMarkdown(doc.content, { bare: true });
+    if (needsMath(doc.content)) await loadMath();
+    let { html } = renderMarkdown(doc.content, { bare: true });
+    if (html.includes('class="diagram"')) {
+      const page = new DOMParser().parseFromString(`<body>${html}`, 'text/html');
+      await drawDiagrams(page.body, 'neutral');
+      html = page.body.innerHTML;
+    }
     const out = await exportPage(doc.title, html);
     const name = files.fileNameFor(doc.title, 'html');
     if (this.native) {
