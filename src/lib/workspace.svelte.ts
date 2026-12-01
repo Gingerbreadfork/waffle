@@ -72,6 +72,8 @@ export class Workspace {
   readSource = $state('');
   progress = $state(0);
   updateVersion = $state<string | null>(null);
+  // Files opened or saved lately, newest first, kept even after leaving the list.
+  recentFiles = $state<string[]>([]);
   // Paths of file-backed documents whose file couldn't be found when last checked.
   missingFiles = new SvelteSet<string>();
 
@@ -119,6 +121,7 @@ export class Workspace {
     if (PAGE_WIDTHS.some((w) => w.id === width)) this.pageWidth = width as PageWidth;
     const scale = settings.get('textScale', 1);
     if (TEXT_SCALES.includes(scale)) this.applyTextScale(scale);
+    this.recentFiles = settings.get<string[]>('recentFiles', []);
     this.showContents = settings.get('contents', true);
     this.contentsEnabled = settings.get('contentsEnabled', true);
 
@@ -432,7 +435,29 @@ export class Workspace {
     }
   }
 
+  private remember(path: string): void {
+    this.recentFiles = [path, ...this.recentFiles.filter((p) => p !== path)].slice(0, 10);
+    settings.set('recentFiles', this.recentFiles);
+  }
+
+  forgetRecentFiles(): void {
+    this.recentFiles = [];
+    settings.set('recentFiles', []);
+  }
+
+  async revealFile(): Promise<void> {
+    const path = this.current?.path;
+    if (!path) return;
+    try {
+      await files.revealFile(path);
+    } catch (err) {
+      console.error(err);
+      toasts.show(`Couldn't show ${files.baseName(path)}`);
+    }
+  }
+
   private async adoptFile(file: files.OpenedFile): Promise<void> {
+    if (file.path) this.remember(file.path);
     const existing = file.path ? this.docs.find((d) => d.path === file.path) : undefined;
     // A file handed to Waffle opens for reading.
     const mode = file.text.trim() ? 'read' : 'write';
@@ -543,6 +568,7 @@ export class Workspace {
     doc.path = path;
     doc.fileName = name;
     doc.diskContent = text;
+    this.remember(path);
     this.schedulePersist(doc, 0);
     if (doc === this.current) void this.watchCurrent();
     toasts.show(`Saved ${name}`);

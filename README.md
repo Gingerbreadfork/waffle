@@ -95,13 +95,14 @@ opens with the cursor on that line. A plain double-click selects a word, as usua
 after you stop typing, together with where you were reading and where your cursor was.
 Close the app mid-sentence and the sentence is there when you come back.
 
-**Works with files too.** Open a `.md` file through the dialog, drop one on the window, or
-open it from your file manager: Waffle registers itself for Markdown files, and a file
-opened while Waffle is running goes to the window you already have.
+**Works with files too.** Open `.md` files through the dialog, drop them on the window, or
+open them from your file manager: Waffle registers itself for Markdown files, and a file
+opened while Waffle is running goes to the window you already have. The menu lists recent
+files, even ones you've taken off the list, and Show in folder opens the file's folder.
 Save writes back to the same path; the title shows a dot and the bottom bar says so while a
-file has changes that aren't on disk, and closing the window with unsaved changes asks
-first. Reopening a file picks up changes made outside Waffle, as long as you haven't edited
-your copy in the meantime.
+file has changes that aren't on disk, and closing the window with unsaved files offers to
+save them first. When another program changes the open file, Waffle picks up the new text
+as long as you haven't edited your copy in the meantime.
 
 **Keeps a list.** The documents drawer shows everything you've written or opened, newest
 first, with a snippet, when you last touched it, and the file it came from, flagged when it

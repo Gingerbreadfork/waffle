@@ -1,9 +1,12 @@
 <script lang="ts">
   import { getWorkspace, PAGE_WIDTHS, TEXT_SCALES } from '../lib/workspace.svelte';
+  import { baseName, dirName } from '../lib/files';
 
   const ws = getWorkspace();
   let root = $state<HTMLElement>();
   let confirming = $state(false);
+  let showRecent = $state(false);
+  const recent = $derived(ws.recentFiles.filter((path) => path !== ws.current?.path).slice(0, 8));
 
   const widthIndex = $derived(PAGE_WIDTHS.findIndex((w) => w.id === ws.pageWidth));
   const THEMES = [
@@ -63,6 +66,25 @@
   {/if}
   <button role="menuitem" onclick={() => run(() => ws.newDoc())}>New document<kbd>{ws.modKey} N</kbd></button>
   <button role="menuitem" onclick={() => run(() => ws.openFile())}>Open file<kbd>{ws.modKey} O</kbd></button>
+  {#if ws.native && recent.length}
+    <button role="menuitem" aria-expanded={showRecent} onclick={() => (showRecent = !showRecent)}>
+      Recent files<span class={['chevron', { open: showRecent }]} aria-hidden="true">›</span>
+    </button>
+    {#if showRecent}
+      <div class="recent">
+        {#each recent as path (path)}
+          <button role="menuitem" title={path} onclick={() => run(() => ws.openPath(path))}>
+            <span class="recent-name">{baseName(path)}</span>
+            <span class="recent-dir">{dirName(path)}</span>
+          </button>
+        {/each}
+        <button role="menuitem" class="recent-clear" onclick={() => ws.forgetRecentFiles()}>Clear the list</button>
+      </div>
+    {/if}
+  {/if}
+  {#if ws.native && ws.current?.path}
+    <button role="menuitem" onclick={() => run(() => ws.revealFile())}>Show in folder</button>
+  {/if}
   <button role="menuitem" onclick={() => run(() => ws.save())}>
     {ws.current?.path ? `Save to ${ws.current.fileName}` : 'Save to file'}<kbd>{ws.modKey} S</kbd>
   </button>
@@ -208,6 +230,58 @@
   .menu > button.danger:hover,
   .menu > button.danger:focus-visible {
     background: color-mix(in oklab, var(--berry) 12%, transparent);
+  }
+
+  .chevron {
+    color: var(--ink-soft);
+    transition: transform 0.15s var(--ease-out);
+  }
+
+  .chevron.open {
+    transform: rotate(90deg);
+  }
+
+  .recent {
+    display: flex;
+    flex-direction: column;
+    margin: 0 0 0.2rem 0.65rem;
+    padding-left: 0.35rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .recent button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--r-sm);
+    text-align: left;
+    max-width: 100%;
+  }
+
+  .recent button:hover,
+  .recent button:focus-visible {
+    background: color-mix(in oklab, var(--golden) 14%, transparent);
+    outline: none;
+  }
+
+  .recent-name {
+    font-size: 0.8125rem;
+    color: var(--ink);
+  }
+
+  .recent-dir,
+  .recent-clear {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
+
+  .recent-name,
+  .recent-dir {
+    max-width: 15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   kbd {

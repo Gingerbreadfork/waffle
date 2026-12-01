@@ -3,7 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readFile as readBytes, writeTextFile, writeFile as writeBytes, watch, exists, mkdir, copyFile } from '@tauri-apps/plugin-fs';
-import { openUrl, openPath } from '@tauri-apps/plugin-opener';
+import { openUrl, openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
 export const native = isTauri();
@@ -198,6 +198,10 @@ export async function openExternal(url: string): Promise<void> {
 export async function openLocal(path: string): Promise<void> {
   if (!native) throw new Error('Files can only be opened from the desktop app');
   await openPath(path);
+}
+
+export async function revealFile(path: string): Promise<void> {
+  if (native) await revealItemInDir(path);
 }
 
 export async function copyText(text: string): Promise<void> {
