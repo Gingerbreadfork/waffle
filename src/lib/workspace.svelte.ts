@@ -39,7 +39,8 @@ export interface ReaderApi {
   findNext(by: 1 | -1): void;
 }
 
-export const BAR_INSET = 52;
+// The top bar's height, from --bar-h, which the rooms scroll their text below.
+export const BAR_INSET = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 52;
 
 const UPDATE_DELAY = 10_000;
 const UPDATE_INTERVAL = 6 * 60 * 60 * 1000;
