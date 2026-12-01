@@ -26,15 +26,33 @@
   <div class="list" role="list">
     {#each ws.sortedDocs as doc (doc.id)}
       {#if confirmId === doc.id}
+        {@const unsaved = ws.isUnsaved(doc)}
         <div class="confirm" role="listitem">
-          <span>{doc.path ? `Remove “${doc.title}” from the list? The file stays on disk.` : `Delete “${doc.title}” for good?`}</span>
+          <span>
+            {#if unsaved}
+              Remove “{doc.title}” from the list? Your unsaved changes will be lost. The file stays as it was.
+            {:else if doc.path}
+              Remove “{doc.title}” from the list? The file stays on disk.
+            {:else}
+              Delete “{doc.title}” for good?
+            {/if}
+          </span>
           <div class="confirm-actions">
+            {#if unsaved}
+              <button
+                class="btn btn-primary"
+                onclick={() => {
+                  confirmId = null;
+                  void ws.saveAndRemove(doc.id);
+                }}>Save and remove</button
+              >
+            {/if}
             <button
               class="btn btn-danger"
               onclick={() => {
                 confirmId = null;
                 void ws.deleteDoc(doc.id);
-              }}>{doc.path ? 'Remove' : 'Delete'}</button
+              }}>{unsaved ? 'Discard' : doc.path ? 'Remove' : 'Delete'}</button
             >
             <button class="btn" onclick={() => (confirmId = null)}>Keep</button>
           </div>
@@ -271,6 +289,7 @@
 
   .confirm-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
   }
 

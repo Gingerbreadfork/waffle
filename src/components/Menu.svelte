@@ -75,10 +75,24 @@
   </button>
   <hr />
   {#if confirming}
+    {@const unsaved = !!ws.current && ws.isUnsaved(ws.current)}
     <div class="confirm">
-      <span>{ws.current?.path ? 'Remove from the list? The file stays on disk.' : 'Delete for good?'}</span>
+      <span>
+        {#if unsaved}
+          Remove from the list? Your unsaved changes will be lost. The file stays as it was.
+        {:else if ws.current?.path}
+          Remove from the list? The file stays on disk.
+        {:else}
+          Delete for good?
+        {/if}
+      </span>
       <div class="confirm-actions">
-        <button class="btn btn-danger" onclick={() => run(() => ws.deleteDoc(ws.current!.id))}>{ws.current?.path ? 'Remove' : 'Delete'}</button>
+        {#if unsaved}
+          <button class="btn btn-primary" onclick={() => run(() => ws.saveAndRemove(ws.current!.id))}>Save and remove</button>
+        {/if}
+        <button class="btn btn-danger" onclick={() => run(() => ws.deleteDoc(ws.current!.id))}>
+          {unsaved ? 'Discard' : ws.current?.path ? 'Remove' : 'Delete'}
+        </button>
         <button class="btn" onclick={() => (confirming = false)}>Keep</button>
       </div>
     </div>
@@ -256,6 +270,7 @@
 
   .confirm-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.35rem;
   }
 

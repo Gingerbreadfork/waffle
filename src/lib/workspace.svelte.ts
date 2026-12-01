@@ -338,7 +338,16 @@ export class Workspace {
 
   // File-backed documents whose text differs from what is on disk.
   unsavedFiles(): WaffleDoc[] {
-    return this.docs.filter((d) => d.path && d.content !== d.diskContent);
+    return this.docs.filter((d) => this.isUnsaved(d));
+  }
+
+  isUnsaved(doc: WaffleDoc): boolean {
+    return !!doc.path && doc.content !== doc.diskContent;
+  }
+
+  async saveAndRemove(id: string): Promise<void> {
+    const doc = this.docs.find((d) => d.id === id);
+    if (doc && (await this.saveFiles([doc]))) await this.deleteDoc(id);
   }
 
   private async saveFiles(docs: WaffleDoc[]): Promise<boolean> {
