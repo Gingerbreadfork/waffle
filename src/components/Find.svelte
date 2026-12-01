@@ -10,6 +10,9 @@
   let bar = $state<HTMLElement>();
   let input = $state<HTMLInputElement>();
   let query = $state('');
+  // What was last searched for; it trails the box by a moment while typing.
+  let searchQuery = $state('');
+  let typing: ReturnType<typeof setTimeout> | undefined;
   let ranges = $state.raw<Range[]>([]);
   let index = $state(0);
   let searched = '';
@@ -20,9 +23,9 @@
   // to the match nearest the top of the screen; a re-rendered page keeps the current one.
   $effect(() => {
     void html;
-    const found = ws.findOpen && article ? findRanges(article, query) : [];
-    const fresh = ws.findOpen && query !== searched;
-    searched = ws.findOpen ? query : '';
+    const found = ws.findOpen && article ? findRanges(article, searchQuery) : [];
+    const fresh = ws.findOpen && searchQuery !== searched;
+    searched = ws.findOpen ? searchQuery : '';
     untrack(() => {
       ranges = found;
       if (fresh) {
@@ -38,8 +41,9 @@
   $effect(() => {
     if (!ws.findOpen || !('highlights' in CSS)) return;
     const current = ranges[index];
+    // A single letter matches nearly everywhere, so only the current match is painted.
     const rest = new Highlight();
-    for (const range of ranges) if (range !== current) rest.add(range);
+    if (searchQuery.trim().length > 1) for (const range of ranges) if (range !== current) rest.add(range);
     CSS.highlights.set('find', rest);
     if (current) CSS.highlights.set('find-current', new Highlight(current));
     return () => {
@@ -52,6 +56,8 @@
     const selection = window.getSelection();
     const picked = selection?.toString().trim() ?? '';
     if (picked && !picked.includes('\n') && article?.contains(selection!.anchorNode)) query = picked;
+    clearTimeout(typing);
+    searchQuery = query;
     ws.findOpen = true;
     await tick();
     input?.focus();
@@ -84,17 +90,27 @@
     if (r.top < top || r.bottom > view.bottom - 24) scroller.scrollTop += r.top - (view.top + view.height / 3);
   }
 
+  function oninput() {
+    clearTimeout(typing);
+    typing = setTimeout(() => (searchQuery = query), 100);
+  }
+
   function onkeydown(event: KeyboardEvent) {
     if (event.key !== 'Enter') return;
     event.preventDefault();
+    if (searchQuery !== query) {
+      clearTimeout(typing);
+      searchQuery = query;
+      return;
+    }
     step(event.shiftKey ? -1 : 1);
   }
 </script>
 
 <div class={['find', { show: shown }]} role="search" aria-label="Find in document" inert={!shown} bind:this={bar}>
   <svg class="glass" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" /><path d="M12.2 12.2l4.3 4.3" /></svg>
-  <input bind:this={input} bind:value={query} {onkeydown} type="text" placeholder="Find" aria-label="Find" spellcheck="false" autocomplete="off" />
-  {#if query.trim()}
+  <input bind:this={input} bind:value={query} {oninput} {onkeydown} type="text" placeholder="Find" aria-label="Find" spellcheck="false" autocomplete="off" />
+  {#if searchQuery.trim()}
     <span class="count" aria-live="polite">{ranges.length ? `${index + 1} of ${ranges.length}` : 'No matches'}</span>
   {/if}
   <span class="rule" aria-hidden="true"></span>
