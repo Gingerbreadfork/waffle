@@ -115,11 +115,15 @@
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      if (!root) return;
-      const max = root.scrollHeight - root.clientHeight;
-      ws.progress = max > 0 ? Math.min(1, root.scrollTop / max) : 0;
+      updateProgress();
       updateActive();
     });
+  }
+
+  function updateProgress() {
+    if (!root) return;
+    const max = root.scrollHeight - root.clientHeight;
+    ws.progress = max > 0 ? Math.min(1, root.scrollTop / max) : 0;
   }
 
   function updateActive() {
@@ -133,8 +137,10 @@
     activeId = id;
   }
 
+  // A new page may not scroll at all, so nothing else would refresh these.
   $effect(() => {
     void rendered;
+    updateProgress();
     updateActive();
   });
 
