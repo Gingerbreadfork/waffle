@@ -3,7 +3,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readFile as readBytes, writeTextFile } from '@tauri-apps/plugin-fs';
-import { openUrl } from '@tauri-apps/plugin-opener';
+import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
 export const native = isTauri();
@@ -54,21 +54,33 @@ export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
 }
 
-// Points a local image at the asset protocol, resolving relative paths
-// against the document's folder. Web and data URLs pass through.
-export function localImageSrc(src: string, docPath: string): string {
+export interface LocalTarget {
+  path: string;
+  fragment: string;
+}
+
+// Resolves a link or image source to a path on disk, relative to the document's folder.
+// Returns null for web and other URLs, and for a relative path without a folder to start from.
+export function resolveLocal(src: string, docPath?: string): LocalTarget | null {
   // Markdown arrives percent-encoded, with a Windows path's backslashes as %5C.
   const windowsPath = /^[a-zA-Z]:([\\/]|%5c)/i.test(src);
-  if (!windowsPath && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(src) && !/^file:/i.test(src)) return src;
+  if (!windowsPath && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(src) && !/^file:/i.test(src)) return null;
+  if (!docPath && !windowsPath && !/^(file:|\/)/i.test(src)) return null;
   try {
-    const base = 'file://' + toUrlPath(docPath);
+    const base = 'file://' + toUrlPath(docPath ?? '/');
     const url = new URL(windowsPath ? 'file:///' + src.replace(/\\|%5c/gi, '/') : src, base);
     let path = decodeURIComponent(url.pathname);
     if (/^\/[a-zA-Z]:\//.test(path)) path = path.slice(1);
-    return convertFileSrc(path);
+    return { path, fragment: decodeURIComponent(url.hash.slice(1)) };
   } catch {
-    return src;
+    return null;
   }
+}
+
+// Points a local image at the asset protocol. Web and data URLs pass through.
+export function localImageSrc(src: string, docPath: string): string {
+  const target = resolveLocal(src, docPath);
+  return target ? convertFileSrc(target.path) : src;
 }
 
 function toUrlPath(path: string): string {
@@ -145,6 +157,12 @@ export function downloadText(name: string, text: string, type = 'text/markdown')
 export async function openExternal(url: string): Promise<void> {
   if (native) await openUrl(url);
   else window.open(url, '_blank', 'noopener');
+}
+
+// Opens a file that isn't Markdown in the app the system uses for it.
+export async function openLocal(path: string): Promise<void> {
+  if (!native) throw new Error('Files can only be opened from the desktop app');
+  await openPath(path);
 }
 
 export async function copyText(text: string): Promise<void> {

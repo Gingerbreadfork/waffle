@@ -185,7 +185,8 @@ place of Ctrl.
 - Code blocks show their language in the corner until you hover, when a copy button takes
   its place.
 - Links inside the document scroll smoothly; links to the web open in your browser, not in
-  the app.
+  the app. A relative link to another Markdown file opens it in Waffle, at the linked
+  heading if there is one, and a link to any other file opens it in its usual app.
 - Select some text before pressing Ctrl+F and find starts with it.
 - The contents only appear when there's room for them beside the page. A narrower page
   makes room on a smaller window.

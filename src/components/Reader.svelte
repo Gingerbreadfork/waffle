@@ -27,6 +27,7 @@
   ws.reader = {
     anchor,
     scrollToLine,
+    scrollToId,
     getScrollTop: () => root?.scrollTop ?? 0,
     setScrollTop: (top) => {
       if (root) root.scrollTop = top;
@@ -166,6 +167,7 @@
     event.preventDefault();
     if (href.startsWith('#')) scrollToId(decodeFragment(href.slice(1)));
     else if (/^(https?:|mailto:)/i.test(href)) void openExternal(href);
+    else void ws.followLink(href);
   }
 
   function decodeFragment(fragment: string): string {

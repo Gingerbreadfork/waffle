@@ -18,6 +18,7 @@ export type Mode = 'read' | 'write';
 export interface ReaderApi {
   anchor(): Anchor | null;
   scrollToLine(line: number, offset: number, highlight?: boolean): void;
+  scrollToId(id: string): void;
   getScrollTop(): number;
   setScrollTop(top: number): void;
   focus(): void;
@@ -485,6 +486,30 @@ export class Workspace {
       }
     } else {
       files.downloadText(name, out, 'text/html');
+    }
+  }
+
+  // Follows a link that isn't to the web or within the page.
+  async followLink(href: string): Promise<void> {
+    const doc = this.current;
+    const target = this.native ? files.resolveLocal(href, doc?.path) : null;
+    if (!target) {
+      toasts.show(doc?.path || !this.native ? "Can't follow that link" : 'Links to other files work once this document is saved to a file');
+      return;
+    }
+    if (!files.isMarkdownPath(target.path)) {
+      try {
+        await files.openLocal(target.path);
+      } catch (err) {
+        console.error(err);
+        toasts.show(`Couldn't open ${files.baseName(target.path)}`);
+      }
+      return;
+    }
+    if (target.path !== doc?.path) await this.openPath(target.path);
+    if (target.fragment && this.current?.path === target.path) {
+      await tick();
+      this.reader?.scrollToId(target.fragment);
     }
   }
 

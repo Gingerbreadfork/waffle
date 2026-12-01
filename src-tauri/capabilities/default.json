@@ -10,6 +10,10 @@
     "core:window:allow-show",
     "dialog:default",
     "opener:default",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
+    },
     "clipboard-manager:allow-write-text",
     "updater:default",
     "process:allow-restart",
