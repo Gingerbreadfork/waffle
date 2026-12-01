@@ -366,8 +366,10 @@ export class Workspace {
 
   private async writeDoc(doc: WaffleDoc, path: string): Promise<void> {
     try {
-      await files.writeFile(path, files.encodeText(doc.content, doc.eol, doc.bom));
-      doc.diskContent = doc.content;
+      // Typing can continue while the file is written, so only the text sent counts as saved.
+      const text = doc.content;
+      await files.writeFile(path, files.encodeText(text, doc.eol, doc.bom));
+      doc.diskContent = text;
       this.schedulePersist(doc, 0);
       toasts.show(`Saved ${doc.fileName}`);
     } catch (err) {
