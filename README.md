@@ -114,7 +114,8 @@ once, inline. Removing a file-backed document only takes it off the list.
 **Gets it out again.** Export as a standalone HTML page, copy the Markdown, or print the
 reading room with a stylesheet made for paper.
 
-**Follows your desktop.** Light and dark themes track the system setting until you pin one.
+**Follows your desktop.** Light and dark themes track the system setting until you pin one
+with the button in the top bar, and the menu's Theme choice sets it back to System.
 The window title is the document title.
 
 **Keeps itself up to date.** The desktop app looks for a new release shortly after it starts

@@ -49,6 +49,8 @@ export class Workspace {
   current = $state<WaffleDoc | null>(null);
   mode = $state<Mode>('read');
   theme = $state<Theme>('light');
+  // Whether the theme was picked or follows the system.
+  themeChoice = $state<Theme | 'system'>('system');
   focus = $state(false);
   spellcheck = $state(true);
   pageWidth = $state<PageWidth>('medium');
@@ -101,9 +103,10 @@ export class Workspace {
   private unwatch: (() => void) | null = null;
 
   async init(): Promise<void> {
+    this.themeChoice = storedTheme() ?? 'system';
     this.applyTheme(storedTheme() ?? systemTheme(), false);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!storedTheme()) this.applyTheme(e.matches ? 'dark' : 'light', false);
+      if (this.themeChoice === 'system') this.applyTheme(e.matches ? 'dark' : 'light', false);
     });
     this.focus = settings.get('focus', false);
     this.spellcheck = settings.get('spellcheck', true);
@@ -774,11 +777,21 @@ export class Workspace {
   applyTheme(theme: Theme, persist: boolean): void {
     this.theme = theme;
     document.documentElement.dataset.theme = theme;
-    if (persist) saveTheme(theme);
+    if (persist) {
+      this.themeChoice = theme;
+      saveTheme(theme);
+    }
   }
 
   toggleTheme(): void {
     this.applyTheme(this.theme === 'dark' ? 'light' : 'dark', true);
+  }
+
+  setThemeChoice(choice: Theme | 'system'): void {
+    if (choice !== 'system') return this.applyTheme(choice, true);
+    this.themeChoice = 'system';
+    saveTheme(null);
+    this.applyTheme(systemTheme(), false);
   }
 
   // Keyboard

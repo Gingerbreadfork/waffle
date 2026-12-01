@@ -32,9 +32,11 @@ export function systemTheme(): Theme {
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export function saveTheme(theme: Theme): void {
+// A null theme follows the system.
+export function saveTheme(theme: Theme | null): void {
   try {
-    localStorage.setItem('waffle:theme', theme);
+    if (theme) localStorage.setItem('waffle:theme', theme);
+    else localStorage.removeItem('waffle:theme');
   } catch {
     /* ignore */
   }

@@ -6,6 +6,12 @@
   let confirming = $state(false);
 
   const widthIndex = $derived(PAGE_WIDTHS.findIndex((w) => w.id === ws.pageWidth));
+  const THEMES = [
+    { id: 'light', label: 'Light' },
+    { id: 'dark', label: 'Dark' },
+    { id: 'system', label: 'System' },
+  ] as const;
+  const themeIndex = $derived(THEMES.findIndex((t) => t.id === ws.themeChoice));
 
   function run(action: () => unknown) {
     ws.menuOpen = false;
@@ -73,6 +79,15 @@
       <span class="butter" aria-hidden="true"></span>
       {#each PAGE_WIDTHS as width (width.id)}
         <button role="menuitemradio" aria-checked={width.id === ws.pageWidth} onclick={() => ws.setPageWidth(width.id)}>{width.label}</button>
+      {/each}
+    </div>
+  </div>
+  <div class="width" role="group" aria-labelledby="theme-label">
+    <span id="theme-label">Theme</span>
+    <div class="seg" style:--i={themeIndex} style:--n={THEMES.length}>
+      <span class="butter" aria-hidden="true"></span>
+      {#each THEMES as theme (theme.id)}
+        <button role="menuitemradio" aria-checked={theme.id === ws.themeChoice} onclick={() => ws.setThemeChoice(theme.id)}>{theme.label}</button>
       {/each}
     </div>
   </div>
