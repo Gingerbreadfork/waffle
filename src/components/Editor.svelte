@@ -7,7 +7,7 @@
 
   function attach(host: HTMLElement) {
     const { api, destroy } = createEditor(host, {
-      onChange: (text) => ws.onEditorChange(text),
+      onChange: () => ws.onEditorChange(),
       onEscape: () => void ws.setMode('read'),
       topInset: BAR_INSET,
     });

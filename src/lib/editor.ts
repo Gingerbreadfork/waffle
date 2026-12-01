@@ -26,6 +26,7 @@ export interface Anchor {
 export interface EditorApi {
   setContent(text: string, cursor?: number): void;
   getContent(): string;
+  length(): number;
   anchor(): Anchor;
   scrollToLine(line: number, offset: number, moveCursor: boolean): void;
   replaceLine(line: number, text: string): void;
@@ -38,7 +39,7 @@ export interface EditorApi {
 }
 
 export interface EditorOptions {
-  onChange(text: string): void;
+  onChange(): void;
   onEscape(): void;
   topInset: number;
 }
@@ -293,7 +294,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
       indentWithTab,
     ]),
     EditorView.updateListener.of((update) => {
-      if (update.docChanged) options.onChange(update.state.doc.toString());
+      if (update.docChanged) options.onChange();
     }),
   ];
 
@@ -309,6 +310,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
       if (focusOn) view.dispatch({ effects: setFocusMode.of(true) });
     },
     getContent: () => view.state.doc.toString(),
+    length: () => view.state.doc.length,
     anchor() {
       const rect = view.scrollDOM.getBoundingClientRect();
       const docTop = view.documentTop;

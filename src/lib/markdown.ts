@@ -233,13 +233,24 @@ export function docStats(src: string): { words: number; minutes: number } {
   return { words, minutes };
 }
 
-export function deriveTitle(src: string): string {
-  const lines = src.split('\n');
-  for (const line of lines) {
-    const h = /^\s{0,3}#\s+(.+?)\s*#*\s*$/.exec(line);
-    if (h) return cleanInline(h[1]);
+// Lines from the start of `src`, without splitting the whole text first.
+function* lines(src: string): Generator<string> {
+  let start = 0;
+  while (start <= src.length) {
+    const end = src.indexOf('\n', start);
+    if (end < 0) {
+      yield src.slice(start);
+      return;
+    }
+    yield src.slice(start, end);
+    start = end + 1;
   }
-  for (const line of lines) {
+}
+
+export function deriveTitle(src: string): string {
+  const h = /^[ \t]{0,3}#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(src);
+  if (h) return cleanInline(h[1]);
+  for (const line of lines(src)) {
     const s = line.trim();
     if (!s || /^(```|~~~|---|\*\*\*|___|<)/.test(s)) continue;
     const t = cleanInline(s.replace(/^#{1,6}\s+|^[-*+]\s+(\[[ xX]\]\s+)?|^\d+[.)]\s+|^>\s*/, ''));
@@ -249,8 +260,7 @@ export function deriveTitle(src: string): string {
 }
 
 export function snippet(src: string, title: string): string {
-  const lines = src.split('\n');
-  for (const line of lines) {
+  for (const line of lines(src)) {
     const s = line.trim();
     if (!s || /^(#{1,6}(\s|$)|```|~~~|---|\*\*\*|___|<|\|)/.test(s)) continue;
     const t = cleanInline(s.replace(/^[-*+]\s+(\[[ xX]\]\s+)?|^\d+[.)]\s+|^>\s*/, ''));

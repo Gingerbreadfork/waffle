@@ -83,7 +83,8 @@ export class Workspace {
   private library: Library | null = null;
   private readStale = false;
   private persistTimer: ReturnType<typeof setTimeout> | undefined;
-  private statsTimer: ReturnType<typeof setTimeout> | undefined;
+  private editTimer: ReturnType<typeof setTimeout> | undefined;
+  private editPending = false;
   private pendingPersist: WaffleDoc | null = null;
   private update: Update | null = null;
 
@@ -209,6 +210,7 @@ export class Workspace {
   async openDoc(id: string, opts: { mode?: Mode } = {}): Promise<void> {
     const doc = this.docs.find((d) => d.id === id);
     if (!doc) return;
+    this.syncEditor();
     const previous = this.current;
     if (previous && previous !== doc) {
       const readTop = this.reader?.getScrollTop() ?? previous.readTop;
@@ -255,6 +257,7 @@ export class Workspace {
   // text they were made against, so saving can tell the file has changed since.
   private takeDiskText(doc: WaffleDoc, disk: files.DiskText): void {
     const { text, eol, bom } = disk;
+    if (doc === this.current) this.syncEditor();
     if (doc.content === doc.diskContent) {
       doc.diskContent = text;
       this.applyContent(doc, text);
@@ -333,6 +336,7 @@ export class Workspace {
   }
 
   async save(): Promise<void> {
+    this.syncEditor();
     const doc = this.current;
     if (!doc) return;
     if (!doc.path || !this.native) return this.saveAs();
@@ -354,6 +358,7 @@ export class Workspace {
   }
 
   private async saveFiles(docs: WaffleDoc[]): Promise<boolean> {
+    this.syncEditor();
     for (const doc of docs) {
       if (!(await this.mayOverwrite(doc, doc.path!)) || !(await this.writeDoc(doc, doc.path!))) return false;
     }
@@ -379,6 +384,7 @@ export class Workspace {
   }
 
   async saveAs(): Promise<void> {
+    this.syncEditor();
     const doc = this.current;
     if (!doc) return;
     const name = files.fileNameFor(doc.title);
@@ -427,6 +433,7 @@ export class Workspace {
   async deleteDoc(id: string): Promise<void> {
     const index = this.docs.findIndex((d) => d.id === id);
     if (index < 0) return;
+    this.syncEditor();
     if (this.pendingPersist?.id === id) {
       clearTimeout(this.persistTimer);
       this.pendingPersist = null;
@@ -448,6 +455,7 @@ export class Workspace {
   }
 
   async exportHtml(): Promise<void> {
+    this.syncEditor();
     const doc = this.current;
     if (!doc) return;
     const { html } = renderMarkdown(doc.content, { bare: true });
@@ -469,6 +477,7 @@ export class Workspace {
   }
 
   async copyMarkdown(): Promise<void> {
+    this.syncEditor();
     if (!this.current) return;
     try {
       await files.copyText(this.current.content);
@@ -489,6 +498,7 @@ export class Workspace {
   }
 
   async print(): Promise<void> {
+    this.syncEditor();
     if (this.readStale && this.current) {
       this.readSource = this.current.content;
       this.readStale = false;
@@ -499,17 +509,36 @@ export class Workspace {
 
   // Editing
 
-  onEditorChange(text: string): void {
+  // The editor's text is read back after a pause in typing rather than on every keystroke.
+  onEditorChange(): void {
+    if (!this.current) return;
+    this.editPending = true;
+    this.readStale = true;
+    this.saving = true;
+    clearTimeout(this.editTimer);
+    const delay = (this.editor?.length() ?? 0) > 200_000 ? 600 : 120;
+    this.editTimer = setTimeout(() => this.syncEditor(), delay);
+  }
+
+  // Copies pending edits into the current document. Anything that reads its text calls this first.
+  syncEditor(): void {
+    if (!this.editPending) return;
+    this.editPending = false;
+    clearTimeout(this.editTimer);
     const doc = this.current;
-    if (!doc || text === doc.content) return;
+    const text = this.editor?.getContent();
+    if (doc && text != null) this.applyEdit(doc, text);
+  }
+
+  private applyEdit(doc: WaffleDoc, text: string): void {
+    if (text === doc.content) {
+      this.saving = !!this.pendingPersist;
+      return;
+    }
     this.applyContent(doc, text);
     doc.updatedAt = Date.now();
     this.readStale = true;
-    this.saving = true;
-    clearTimeout(this.statsTimer);
-    this.statsTimer = setTimeout(() => {
-      this.stats = docStats(text);
-    }, 150);
+    this.stats = docStats(text);
     this.schedulePersist(doc);
   }
 
@@ -524,9 +553,10 @@ export class Workspace {
     if (next === null) return false;
     if (this.editor) {
       this.editor.replaceLine(line, next);
+      this.syncEditor();
     } else {
       lines[line] = next;
-      this.onEditorChange(lines.join('\n'));
+      this.applyEdit(doc, lines.join('\n'));
     }
     this.readSource = doc.content;
     this.readStale = false;
@@ -540,6 +570,7 @@ export class Workspace {
   }
 
   private async flushPersist(): Promise<void> {
+    this.syncEditor();
     clearTimeout(this.persistTimer);
     const doc = this.pendingPersist;
     this.pendingPersist = null;
@@ -578,6 +609,7 @@ export class Workspace {
       await tick();
       this.editor?.focus();
     } else {
+      this.syncEditor();
       const anchor = this.editor?.anchor();
       if (this.readStale) {
         this.readSource = this.current.content;
