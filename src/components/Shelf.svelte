@@ -10,11 +10,51 @@
   });
   // Relative times are stamped each time the drawer opens.
   const now = $derived(ws.shelfOpen ? Date.now() : 0);
+
+  let shelf = $state<HTMLElement>();
+  let returnTo: HTMLElement | null = null;
+
+  // Focus moves into the drawer while it is open and goes back to where it was after.
+  $effect(() => {
+    if (ws.shelfOpen) {
+      returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const target = shelf?.querySelector<HTMLElement>('.item.active .item-open') ?? shelf?.querySelector<HTMLElement>('.item-open');
+      target?.focus({ preventScroll: true });
+    } else if (returnTo) {
+      const active = document.activeElement;
+      if (!active || active === document.body || shelf?.contains(active)) returnTo.focus({ preventScroll: true });
+      returnTo = null;
+    }
+  });
+
+  // Tab and Shift+Tab stay inside the drawer.
+  function onkeydown(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !shelf) return;
+    const focusable = Array.from(shelf.querySelectorAll<HTMLElement>('button:not(:disabled), input'));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 </script>
 
 <button class={['scrim', { on: ws.shelfOpen }]} tabindex="-1" aria-label="Close documents" onclick={() => (ws.shelfOpen = false)}></button>
 
-<aside class={['shelf', { open: ws.shelfOpen }]} aria-label="Documents" inert={!ws.shelfOpen}>
+<div
+  class={['shelf', { open: ws.shelfOpen }]}
+  role="dialog"
+  aria-modal="true"
+  aria-label="Documents"
+  tabindex="-1"
+  inert={!ws.shelfOpen}
+  bind:this={shelf}
+  {onkeydown}
+>
   <div class="head">
     <h2>Documents</h2>
     <button class="icon-btn" aria-label="Close" onclick={() => (ws.shelfOpen = false)}>
@@ -87,7 +127,7 @@
   </div>
 
   <p class="note">Documents are saved as you type. Save to a file to keep a copy you can open anywhere.</p>
-</aside>
+</div>
 
 <style>
   .scrim {

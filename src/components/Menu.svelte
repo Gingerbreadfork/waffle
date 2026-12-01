@@ -37,8 +37,14 @@
     items[(next + items.length) % items.length]?.focus();
   }
 
+  // Focus moves into the menu and goes back to where it was when the menu closes.
   $effect(() => {
+    const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    return () => {
+      const active = document.activeElement;
+      if (!active || active === document.body || root?.contains(active)) returnTo?.focus({ preventScroll: true });
+    };
   });
 </script>
 
