@@ -198,6 +198,8 @@ place of Ctrl.
 - Select some text before pressing Ctrl+F and find starts with it.
 - The contents only appear when there's room for them beside the page. A narrower page
   makes room on a smaller window.
+- Paste or drop an image while writing a document that's saved to a file, and it's copied
+  into an `assets` folder beside the file and linked where you put it.
 - Press Ctrl+B with nothing selected and the word under the cursor is wrapped. Press it
   again and it's unwrapped.
 - The reading room remembers its scroll position per document, and the editor its cursor.
@@ -288,7 +290,8 @@ preferences live in the web view's local storage.
 Waffle is not a split-pane previewer and will not become a rich text editor. Live preview,
 WYSIWYG editing, plugins, cloud sync and accounts are out of scope.
 
-Things that might land: an outline in the writing room, maths and diagrams, pasting images, and macOS packages.
+Things that might land: an outline in the writing room, maths and diagrams, and macOS
+packages.
 
 ## Building from source
 

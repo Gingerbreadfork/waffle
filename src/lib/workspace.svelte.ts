@@ -62,6 +62,7 @@ export class Workspace {
   menuOpen = $state(false);
   findOpen = $state(false);
   dropping = $state(false);
+  dropLabel = $state('Drop to open');
   saving = $state(false);
   // Set when edits could not be stored in the library, so nothing claims they were saved.
   storageFailed = $state(false);
@@ -169,11 +170,21 @@ export class Workspace {
     window.addEventListener('focus', () => void this.checkCurrentFile());
     await getCurrentWebview().onDragDropEvent((event) => {
       const payload = event.payload;
-      if (payload.type === 'enter' || payload.type === 'over') this.dropping = true;
+      if (payload.type === 'enter') {
+        const images = this.mode === 'write' && payload.paths.some(files.isImagePath);
+        this.dropLabel = images ? 'Drop to add' : 'Drop to open';
+        this.dropping = true;
+      } else if (payload.type === 'over') this.dropping = true;
       else if (payload.type === 'leave') this.dropping = false;
       else if (payload.type === 'drop') {
         this.dropping = false;
-        void this.openDropped(payload.paths);
+        const images = payload.paths.filter(files.isImagePath);
+        if (this.mode === 'write' && images.length) {
+          const at = { x: payload.position.x / devicePixelRatio, y: payload.position.y / devicePixelRatio };
+          void this.addImages(images.map((path) => ({ name: files.baseName(path), source: path })), at);
+        } else {
+          void this.openDropped(payload.paths);
+        }
       }
     });
     await getCurrentWindow().onCloseRequested(async (event) => {
@@ -582,6 +593,43 @@ export class Workspace {
     } else {
       files.downloadText(name, out, 'text/html');
     }
+  }
+
+  // Puts images in an assets folder beside the current file and links them where they were dropped.
+  async addImages(images: { name: string; source: Uint8Array | string }[], at?: { x: number; y: number }): Promise<void> {
+    const doc = this.current;
+    if (!images.length || !doc) return;
+    if (!this.native || !doc.path) {
+      toasts.show('Save this document to a file first, so its images have a folder to go in', 5000);
+      return;
+    }
+    const folder = files.joinPath(files.dirName(doc.path), 'assets');
+    const links: string[] = [];
+    for (const image of images) {
+      try {
+        const name = await files.saveImage(folder, image.name, image.source);
+        const alt = name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+        links.push(`![${alt}](assets/${encodeURIComponent(name)})`);
+      } catch (err) {
+        console.error(err);
+        toasts.show(`Couldn't add ${image.name}`);
+      }
+    }
+    if (links.length) this.editor?.insertText(links.join('\n\n'), at);
+  }
+
+  async addImageFiles(images: File[], at?: { x: number; y: number }): Promise<void> {
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+    const named = await Promise.all(
+      images.map(async (file, i) => {
+        // Pasted screenshots arrive with a generic name, so they get one from the time.
+        const generic = !file.name || /^image\.\w+$/.test(file.name);
+        const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') ?? 'png';
+        const name = generic ? `pasted-${stamp}${i ? `-${i}` : ''}.${ext}` : file.name;
+        return { name, source: new Uint8Array(await file.arrayBuffer()) };
+      }),
+    );
+    await this.addImages(named, at);
   }
 
   // Follows a link that isn't to the web or within the page.

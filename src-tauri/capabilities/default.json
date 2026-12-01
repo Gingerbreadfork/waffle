@@ -24,6 +24,18 @@
       "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
     },
     {
+      "identifier": "fs:allow-mkdir",
+      "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
+    },
+    {
+      "identifier": "fs:allow-write-file",
+      "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
+    },
+    {
+      "identifier": "fs:allow-copy-file",
+      "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
+    },
+    {
       "identifier": "fs:allow-exists",
       "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
     },

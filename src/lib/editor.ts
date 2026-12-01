@@ -32,6 +32,7 @@ export interface EditorApi {
   scrollToLine(line: number, offset: number, moveCursor: boolean): void;
   replaceLine(line: number, text: string): void;
   replaceContent(text: string): void;
+  insertText(text: string, at?: { x: number; y: number }): void;
   cursor(): number;
   focus(): void;
   blur(): void;
@@ -44,6 +45,8 @@ export interface EditorApi {
 export interface EditorOptions {
   onChange(): void;
   onEscape(): void;
+  // Image files pasted or dropped into the editor, with where they were dropped.
+  onImages(images: File[], at?: { x: number; y: number }): void;
   topInset: number;
 }
 
@@ -302,6 +305,22 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
       ...defaultKeymap,
       indentWithTab,
     ]),
+    EditorView.domEventHandlers({
+      paste(event) {
+        const images = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
+        if (!images.length) return false;
+        event.preventDefault();
+        options.onImages(images);
+        return true;
+      },
+      drop(event) {
+        const images = Array.from(event.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/'));
+        if (!images.length) return false;
+        event.preventDefault();
+        options.onImages(images, { x: event.clientX, y: event.clientY });
+        return true;
+      },
+    }),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) options.onChange();
     }),
@@ -373,6 +392,11 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
       while (end < room && current[current.length - 1 - end] === text[text.length - 1 - end]) end++;
       if (start === current.length && start === text.length) return;
       view.dispatch({ changes: { from: start, to: current.length - end, insert: text.slice(start, text.length - end) } });
+    },
+    insertText(text, at) {
+      const pos = (at && view.posAtCoords(at)) ?? view.state.selection.main.head;
+      view.dispatch({ changes: { from: pos, insert: text }, selection: { anchor: pos + text.length }, scrollIntoView: true, userEvent: 'input' });
+      view.focus();
     },
     cursor: () => view.state.selection.main.head,
     focus: () => view.focus(),

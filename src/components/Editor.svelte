@@ -9,6 +9,7 @@
     const { api, destroy } = createEditor(host, {
       onChange: () => ws.onEditorChange(),
       onEscape: () => void ws.setMode('read'),
+      onImages: (images, at) => void ws.addImageFiles(images, at),
       topInset: BAR_INSET,
     });
     ws.editor = api;

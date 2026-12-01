@@ -2,7 +2,7 @@ import { isTauri, invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { readFile as readBytes, writeTextFile, watch, exists } from '@tauri-apps/plugin-fs';
+import { readFile as readBytes, writeTextFile, writeFile as writeBytes, watch, exists, mkdir, copyFile } from '@tauri-apps/plugin-fs';
 import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
@@ -52,6 +52,34 @@ export function isMarkdownPath(path: string): boolean {
 
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
+}
+
+export function dirName(path: string): string {
+  return path.replace(/[\\/][^\\/]*$/, '') || '/';
+}
+
+export function joinPath(dir: string, name: string): string {
+  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
+  return dir.replace(/[\\/]$/, '') + sep + name;
+}
+
+export function isImagePath(path: string): boolean {
+  return /\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(path);
+}
+
+// Saves an image into `folder` under `name`, or a numbered variant of it so nothing is
+// overwritten, and returns the name it got. `source` is the image's bytes or a file to copy.
+export async function saveImage(folder: string, name: string, source: Uint8Array | string): Promise<string> {
+  await mkdir(folder, { recursive: true });
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  let candidate = name;
+  for (let n = 1; await exists(joinPath(folder, candidate)); n++) candidate = `${stem}-${n}${ext}`;
+  const target = joinPath(folder, candidate);
+  if (typeof source === 'string') await copyFile(source, target);
+  else await writeBytes(target, source);
+  return candidate;
 }
 
 export interface LocalTarget {

@@ -44,7 +44,7 @@
   <Shelf />
   <Toasts />
   {#if ws.dropping}
-    <div class="drop-hint"><span>Drop to open</span></div>
+    <div class="drop-hint"><span>{ws.dropLabel}</span></div>
   {/if}
 </div>
 
