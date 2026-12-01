@@ -27,8 +27,8 @@
     if (ws.native) return;
     event.preventDefault();
     ws.dropping = false;
-    const file = event.dataTransfer?.files[0];
-    if (file) await ws.openDroppedFile(file);
+    const dropped = Array.from(event.dataTransfer?.files ?? []);
+    for (const file of dropped) await ws.openDroppedFile(file);
   }
 </script>
 

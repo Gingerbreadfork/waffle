@@ -97,25 +97,18 @@ export function fileNameFor(title: string, ext = 'md'): string {
   return `${base || 'untitled'}.${ext}`;
 }
 
-export async function openFileDialog(): Promise<OpenedFile | null> {
+// Paths picked in the desktop dialog, or files picked in a browser.
+export async function pickFiles(): Promise<string[] | File[]> {
   if (native) {
-    const path = await open({ multiple: false, directory: false, filters: markdownFilters, title: 'Open a Markdown file' });
-    if (!path) return null;
-    return { path, name: baseName(path), ...(await readFile(path)) };
+    return (await open({ multiple: true, directory: false, filters: markdownFilters, title: 'Open Markdown files' })) ?? [];
   }
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
+    input.multiple = true;
     input.accept = '.md,.markdown,.mdown,.txt,text/markdown,text/plain';
-    input.onchange = async () => {
-      const file = input.files?.[0];
-      try {
-        resolve(file ? { name: file.name, ...decodeText(new Uint8Array(await file.arrayBuffer())) } : null);
-      } catch (err) {
-        reject(err);
-      }
-    };
-    input.oncancel = () => resolve(null);
+    input.onchange = () => resolve(Array.from(input.files ?? []));
+    input.oncancel = () => resolve([]);
     input.click();
   });
 }

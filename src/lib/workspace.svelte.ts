@@ -173,8 +173,7 @@ export class Workspace {
       else if (payload.type === 'leave') this.dropping = false;
       else if (payload.type === 'drop') {
         this.dropping = false;
-        const path = payload.paths.find(files.isMarkdownPath) ?? payload.paths[0];
-        if (path) void this.openPath(path);
+        void this.openDropped(payload.paths);
       }
     });
     await getCurrentWindow().onCloseRequested(async (event) => {
@@ -377,13 +376,24 @@ export class Workspace {
   }
 
   async openFile(): Promise<void> {
+    let picked: string[] | File[];
     try {
-      const file = await files.openFileDialog();
-      if (file) await this.adoptFile(file);
+      picked = await files.pickFiles();
     } catch (err) {
       console.error(err);
-      toasts.show(err instanceof files.NotTextError ? `That file ${err.message}` : "Couldn't open that file");
+      toasts.show("Couldn't show the open dialog");
+      return;
     }
+    for (const item of picked) {
+      if (typeof item === 'string') await this.openPath(item);
+      else await this.openDroppedFile(item);
+    }
+  }
+
+  // Dropping a mix of files opens the Markdown ones; anything else is tried only when alone.
+  async openDropped(paths: string[]): Promise<void> {
+    const markdown = paths.filter(files.isMarkdownPath);
+    for (const path of markdown.length ? markdown : paths.slice(0, 1)) await this.openPath(path);
   }
 
   async openPath(path: string): Promise<void> {
