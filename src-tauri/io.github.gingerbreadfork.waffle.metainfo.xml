@@ -56,6 +56,14 @@
     <display_length compare="ge">520</display_length>
   </requires>
   <releases>
+    <release version="0.2.0" date="2026-12-02">
+      <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.2.0</url>
+      <description>
+        <p>Documents are now stored one file each and written safely, so a crash can no longer damage the whole list, and the first change in each session keeps a backup. Files keep their line endings and byte order mark, the window warns about every unsaved file when it closes, and an open file reloads when another program changes it.</p>
+        <p>New: spell checking, a text size control, a Light, Dark or System theme choice, maths and Mermaid diagrams, folded front matter, links to other Markdown files, pasted and dropped images, a heading jumper on Ctrl+Shift+O, a filter for the document list, recent files, Show in folder, and Export all documents.</p>
+        <p>Editing a paragraph from the reading room now takes Ctrl and a double-click, so a plain double-click selects a word again.</p>
+      </description>
+    </release>
     <release version="0.1.7" date="2026-11-14">
       <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.1.7</url>
       <description>

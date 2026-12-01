@@ -1,6 +1,6 @@
 [package]
 name = "waffle"
-version = "0.1.7"
+version = "0.2.0"
 description = "A Markdown reader and editor with separate rooms for reading and writing."
 authors = ["gingerbreadfork"]
 license = "MIT"
