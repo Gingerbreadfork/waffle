@@ -125,6 +125,10 @@ export class Workspace {
         const which = listing.damaged.length === 1 ? 'A document' : `${listing.damaged.length} documents`;
         toasts.show(`${which} couldn't be read and ${listing.damaged.length === 1 ? 'was' : 'were'} set aside in ${listing.damagedDir}`, 10000);
       }
+      // Empty documents left from earlier sessions, except the one that was open.
+      const lastId = settings.get<string | null>('lastDoc', null);
+      for (const doc of docs.filter((d) => this.isBlank(d) && d.id !== lastId)) void this.library.remove(doc.id);
+      docs = docs.filter((d) => !this.isBlank(d) || d.id === lastId);
       if (docs.length === 0 && !listing.damaged.length) {
         const doc = this.makeDoc(welcome);
         docs = [doc];
@@ -133,8 +137,7 @@ export class Workspace {
       this.docs = docs;
       await this.openHandedFiles();
       if (!this.current) {
-        const last = settings.get<string | null>('lastDoc', null);
-        const first = this.sortedDocs.find((d) => d.id === last) ?? this.sortedDocs[0];
+        const first = this.sortedDocs.find((d) => d.id === lastId) ?? this.sortedDocs[0];
         if (first) await this.openDoc(first.id);
         else await this.newDoc();
       }
@@ -245,6 +248,7 @@ export class Workspace {
     if (doc.path && this.native) await this.refreshFromDisk(doc);
 
     this.current = doc;
+    if (previous && previous !== doc && this.isBlank(previous)) void this.discard(previous);
     this.readSource = doc.content;
     this.readStale = false;
     this.stats = docStats(doc.content);
@@ -328,6 +332,26 @@ export class Workspace {
     doc.content = text;
     doc.title = deriveTitle(text);
     doc.snippet = snippet(text, doc.title);
+  }
+
+  // A document with no file and nothing written in it.
+  private isBlank(doc: WaffleDoc): boolean {
+    return !doc.path && !doc.content.trim();
+  }
+
+  // Drops a document without asking, for blank ones left behind.
+  private async discard(doc: WaffleDoc): Promise<void> {
+    if (this.pendingPersist === doc) {
+      clearTimeout(this.persistTimer);
+      this.pendingPersist = null;
+    }
+    const index = this.docs.indexOf(doc);
+    if (index >= 0) this.docs.splice(index, 1);
+    try {
+      await this.library?.remove(doc.id);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   async newDoc(): Promise<void> {
