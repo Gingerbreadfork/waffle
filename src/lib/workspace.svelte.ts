@@ -97,6 +97,8 @@ export class Workspace {
   private editPending = false;
   private pendingPersist: WaffleDoc | null = null;
   private update: Update | null = null;
+  private watchedPath: string | null = null;
+  private unwatch: (() => void) | null = null;
 
   async init(): Promise<void> {
     this.applyTheme(storedTheme() ?? systemTheme(), false);
@@ -155,6 +157,7 @@ export class Workspace {
     await files.onOpenedFiles(() => void this.openHandedFiles());
     // Catches files handed over while the listener was being set up.
     void this.openHandedFiles();
+    window.addEventListener('focus', () => void this.checkCurrentFile());
     await getCurrentWebview().onDragDropEvent((event) => {
       const payload = event.payload;
       if (payload.type === 'enter' || payload.type === 'over') this.dropping = true;
@@ -248,6 +251,7 @@ export class Workspace {
     this.shelfOpen = false;
     settings.set('lastDoc', id);
     void files.setWindowTitle(`${doc.title} – Waffle`);
+    void this.watchCurrent();
 
     await tick();
     if (this.mode === 'read') {
@@ -258,29 +262,63 @@ export class Workspace {
     }
   }
 
-  private async refreshFromDisk(doc: WaffleDoc): Promise<void> {
+  // Returns true when the document took new text from its file.
+  private async refreshFromDisk(doc: WaffleDoc): Promise<boolean> {
     try {
-      this.takeDiskText(doc, await files.readFile(doc.path!));
+      return this.takeDiskText(doc, await files.readFile(doc.path!));
     } catch {
       /* the file may have moved; keep the stored copy */
+      return false;
+    }
+  }
+
+  // Picks up changes made to the open file by other programs.
+  private async checkCurrentFile(): Promise<void> {
+    const doc = this.current;
+    if (!doc?.path || !this.native) return;
+    if (!(await this.refreshFromDisk(doc)) || doc !== this.current) return;
+    this.editor?.replaceContent(doc.content);
+    this.editPending = false;
+    this.stats = docStats(doc.content);
+    if (this.mode === 'read') this.readSource = doc.content;
+    else this.readStale = true;
+    void this.persist(doc);
+    toasts.show(`Reloaded ${doc.fileName}, which changed on disk`);
+  }
+
+  private async watchCurrent(): Promise<void> {
+    const path = this.native ? (this.current?.path ?? null) : null;
+    if (path === this.watchedPath) return;
+    this.unwatch?.();
+    this.unwatch = null;
+    this.watchedPath = path;
+    if (!path) return;
+    try {
+      const stop = await files.watchFile(path, () => void this.checkCurrentFile());
+      if (this.watchedPath === path) this.unwatch = stop;
+      else stop();
+    } catch (err) {
+      console.warn(err);
     }
   }
 
   // A clean document follows the file. One with unsaved changes keeps the disk
   // text they were made against, so saving can tell the file has changed since.
-  private takeDiskText(doc: WaffleDoc, disk: files.DiskText): void {
+  private takeDiskText(doc: WaffleDoc, disk: files.DiskText): boolean {
     const { text, eol, bom } = disk;
     if (doc === this.current) this.syncEditor();
+    const changed = doc.content !== text;
     if (doc.content === doc.diskContent) {
       doc.diskContent = text;
       this.applyContent(doc, text);
-    } else if (doc.content === text) {
+    } else if (!changed) {
       doc.diskContent = text;
     } else {
-      return;
+      return false;
     }
     doc.eol = eol;
     doc.bom = bom;
+    return changed;
   }
 
   private applyContent(doc: WaffleDoc, text: string): void {
@@ -439,6 +477,7 @@ export class Workspace {
     doc.fileName = name;
     doc.diskContent = text;
     this.schedulePersist(doc, 0);
+    if (doc === this.current) void this.watchCurrent();
     toasts.show(`Saved ${name}`);
     return true;
   }

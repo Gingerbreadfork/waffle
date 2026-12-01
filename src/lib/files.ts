@@ -2,7 +2,7 @@ import { isTauri, invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
-import { readFile as readBytes, writeTextFile } from '@tauri-apps/plugin-fs';
+import { readFile as readBytes, writeTextFile, watch } from '@tauri-apps/plugin-fs';
 import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 
@@ -135,6 +135,16 @@ export async function readFile(path: string): Promise<DiskText> {
 
 export function writeFile(path: string, text: string): Promise<void> {
   return writeTextFile(path, text);
+}
+
+// Calls `onChange` when the file at `path` changes. The folder is watched rather than the
+// file, because many programs save by writing a new file and renaming it over the old one.
+export async function watchFile(path: string, onChange: () => void): Promise<() => void> {
+  const same = (a: string) => a.replace(/\\/g, '/') === path.replace(/\\/g, '/');
+  const folder = path.replace(/[\\/][^\\/]*$/, '') || '/';
+  return watch(folder, (event) => {
+    if (event.paths.some(same)) onChange();
+  }, { delayMs: 300 });
 }
 
 export async function saveFileDialog(suggestedName: string, kind: 'md' | 'html'): Promise<string | null> {

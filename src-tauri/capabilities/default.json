@@ -23,6 +23,11 @@
       "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
     },
     {
+      "identifier": "fs:allow-watch",
+      "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
+    },
+    "fs:allow-unwatch",
+    {
       "identifier": "fs:allow-write-text-file",
       "allow": [{ "path": "$HOME/**" }, { "path": "$TEMP/**" }, { "path": "/media/**" }, { "path": "/mnt/**" }, { "path": "/run/media/**" }, { "path": "/Volumes/**" }]
     }

@@ -31,6 +31,7 @@ export interface EditorApi {
   anchor(): Anchor;
   scrollToLine(line: number, offset: number, moveCursor: boolean): void;
   replaceLine(line: number, text: string): void;
+  replaceContent(text: string): void;
   cursor(): number;
   focus(): void;
   blur(): void;
@@ -359,6 +360,17 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     replaceLine(line, text) {
       const l = view.state.doc.line(lineNumber(line));
       view.dispatch({ changes: { from: l.from, to: l.to, insert: text } });
+    },
+    // Replaces only the part that differs, so the cursor and undo history survive a reload.
+    replaceContent(text) {
+      const current = view.state.doc.toString();
+      let start = 0;
+      while (start < current.length && start < text.length && current[start] === text[start]) start++;
+      let end = 0;
+      const room = Math.min(current.length, text.length) - start;
+      while (end < room && current[current.length - 1 - end] === text[text.length - 1 - end]) end++;
+      if (start === current.length && start === text.length) return;
+      view.dispatch({ changes: { from: start, to: current.length - end, insert: text.slice(start, text.length - end) } });
     },
     cursor: () => view.state.selection.main.head,
     focus: () => view.focus(),
