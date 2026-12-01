@@ -1,4 +1,5 @@
 import { createContext, tick } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { confirm, message } from '@tauri-apps/plugin-dialog';
@@ -69,6 +70,8 @@ export class Workspace {
   readSource = $state('');
   progress = $state(0);
   updateVersion = $state<string | null>(null);
+  // Paths of file-backed documents whose file couldn't be found when last checked.
+  missingFiles = new SvelteSet<string>();
 
   // The column grows with the text so a line keeps about the same number of characters.
   measureRem = $derived.by(() => {
@@ -272,10 +275,22 @@ export class Workspace {
   // Returns true when the document took new text from its file.
   private async refreshFromDisk(doc: WaffleDoc): Promise<boolean> {
     try {
-      return this.takeDiskText(doc, await files.readFile(doc.path!));
+      const disk = await files.readFile(doc.path!);
+      this.missingFiles.delete(doc.path!);
+      return this.takeDiskText(doc, disk);
     } catch {
-      /* the file may have moved; keep the stored copy */
+      // The file may have moved; the stored copy is kept.
+      if (!(await files.fileExists(doc.path!).catch(() => true))) this.missingFiles.add(doc.path!);
       return false;
+    }
+  }
+
+  async checkFiles(): Promise<void> {
+    for (const doc of this.docs) {
+      if (!doc.path) continue;
+      const found = await files.fileExists(doc.path).catch(() => true);
+      if (found) this.missingFiles.delete(doc.path);
+      else this.missingFiles.add(doc.path);
     }
   }
 

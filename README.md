@@ -104,8 +104,10 @@ first. Reopening a file picks up changes made outside Waffle, as long as you hav
 your copy in the meantime.
 
 **Keeps a list.** The documents drawer shows everything you've written or opened, newest
-first, with a snippet, when you last touched it, and the file it came from. Deleting asks
-once, inline. Removing a file-backed document only takes it off the list.
+first, with a snippet, when you last touched it, and the file it came from, flagged when it
+has unsaved changes or its file has gone missing. Type to filter the list, and press Enter to
+open the first match. Deleting asks once, inline. Removing a file-backed document only takes
+it off the list.
 
 <p align="center">
   <img src="docs/screenshots/documents-light.png" width="920" alt="The documents drawer open over the reading room">

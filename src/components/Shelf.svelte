@@ -8,24 +8,49 @@
     void ws.shelfOpen;
     return null;
   });
+  // The filter starts empty each time the drawer opens.
+  let filter = $derived.by(() => {
+    void ws.shelfOpen;
+    return '';
+  });
+  const shown = $derived.by(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return ws.sortedDocs;
+    return ws.sortedDocs.filter((doc) => {
+      const text = `${doc.title} ${doc.snippet} ${doc.fileName ?? ''}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+  });
   // Relative times are stamped each time the drawer opens.
   const now = $derived(ws.shelfOpen ? Date.now() : 0);
 
   let shelf = $state<HTMLElement>();
+  let search = $state<HTMLInputElement>();
   let returnTo: HTMLElement | null = null;
 
   // Focus moves into the drawer while it is open and goes back to where it was after.
   $effect(() => {
     if (ws.shelfOpen) {
       returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      const target = shelf?.querySelector<HTMLElement>('.item.active .item-open') ?? shelf?.querySelector<HTMLElement>('.item-open');
-      target?.focus({ preventScroll: true });
+      search?.focus({ preventScroll: true });
+      void ws.checkFiles();
     } else if (returnTo) {
       const active = document.activeElement;
       if (!active || active === document.body || shelf?.contains(active)) returnTo.focus({ preventScroll: true });
       returnTo = null;
     }
   });
+
+  // Enter opens the first match and the down arrow moves into the list.
+  function onsearchkey(event: KeyboardEvent) {
+    if (event.key === 'Enter' && shown[0]) {
+      event.preventDefault();
+      void ws.openDoc(shown[0].id);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      shelf?.querySelector<HTMLElement>('.item-open')?.focus();
+    }
+  }
 
   // Tab and Shift+Tab stay inside the drawer.
   function onkeydown(event: KeyboardEvent) {
@@ -67,8 +92,25 @@
     <button class="btn" onclick={() => ws.openFile()}>Open file</button>
   </div>
 
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" /><path d="M12.2 12.2l4.3 4.3" /></svg>
+    <input
+      bind:this={search}
+      bind:value={filter}
+      onkeydown={onsearchkey}
+      type="text"
+      placeholder="Filter documents"
+      aria-label="Filter documents"
+      spellcheck="false"
+      autocomplete="off"
+    />
+  </label>
+
   <div class="list" role="list">
-    {#each ws.sortedDocs as doc (doc.id)}
+    {#if !shown.length}
+      <p class="empty">No documents match.</p>
+    {/if}
+    {#each shown as doc (doc.id)}
       {#if confirmId === doc.id}
         {@const unsaved = ws.isUnsaved(doc)}
         <div class="confirm" role="listitem">
@@ -115,6 +157,11 @@
                   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" /></svg>
                   {doc.fileName}
                 </span>
+              {/if}
+              {#if doc.path && ws.missingFiles.has(doc.path)}
+                <span class="flag">File missing</span>
+              {:else if ws.isUnsaved(doc)}
+                <span class="flag">Unsaved</span>
               {/if}
             </span>
           </button>
@@ -193,6 +240,60 @@
     display: flex;
     gap: 0.5rem;
     padding: 0.25rem 1rem 0.9rem;
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 1rem 0.6rem;
+    padding: 0 0.65rem;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--bg);
+    transition: border-color 0.15s;
+  }
+
+  .search:focus-within {
+    border-color: color-mix(in oklab, var(--golden) 55%, var(--line));
+  }
+
+  .search svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.8125rem;
+    outline: none;
+  }
+
+  .search input::placeholder {
+    color: var(--ink-soft);
+  }
+
+  .empty {
+    margin: 0.5rem 0.85rem;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+
+  .flag {
+    flex: none;
+    color: var(--berry);
   }
 
   .list {
