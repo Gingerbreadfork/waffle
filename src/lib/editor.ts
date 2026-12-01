@@ -319,7 +319,9 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     setContent(text, cursor) {
       const pos = Math.min(cursor ?? 0, text.length);
       view.setState(stateFor(text, pos));
-      if (focusOn) view.dispatch({ effects: setFocusMode.of(true) });
+      const effects: StateEffect<unknown>[] = [EditorView.scrollIntoView(pos, { y: 'center' })];
+      if (focusOn) effects.push(setFocusMode.of(true));
+      view.dispatch({ effects });
     },
     getContent: () => view.state.doc.toString(),
     length: () => view.state.doc.length,

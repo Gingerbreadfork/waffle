@@ -256,7 +256,8 @@ export class Workspace {
     this.stats = docStats(doc.content);
     this.saving = false;
     this.editor?.setContent(doc.content, doc.cursor);
-    this.mode = opts.mode ?? (doc.content.trim() ? 'read' : 'write');
+    // Moving between documents keeps the room you were in; an empty one opens for writing.
+    this.mode = opts.mode ?? (!doc.content.trim() ? 'write' : previous ? this.mode : 'read');
     this.shelfOpen = false;
     settings.set('lastDoc', id);
     void files.setWindowTitle(`${doc.title} – Waffle`);
@@ -421,9 +422,11 @@ export class Workspace {
 
   private async adoptFile(file: files.OpenedFile): Promise<void> {
     const existing = file.path ? this.docs.find((d) => d.path === file.path) : undefined;
+    // A file handed to Waffle opens for reading.
+    const mode = file.text.trim() ? 'read' : 'write';
     if (existing) {
       this.takeDiskText(existing, file);
-      await this.openDoc(existing.id);
+      await this.openDoc(existing.id, { mode });
       return;
     }
     const doc = this.makeDoc(file.text, {
@@ -435,7 +438,7 @@ export class Workspace {
     });
     this.docs.push(doc);
     await this.persist(doc);
-    await this.openDoc(doc.id);
+    await this.openDoc(doc.id, { mode });
   }
 
   async save(): Promise<void> {
