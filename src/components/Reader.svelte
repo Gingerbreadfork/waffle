@@ -188,7 +188,8 @@
     const input = event.target as HTMLInputElement;
     if (!input.classList.contains('task-check')) return;
     const item = input.closest<HTMLElement>('li[data-line]');
-    if (item) ws.toggleTask(Number(item.dataset.line), input.checked);
+    // Never show a tick the file doesn't have.
+    if (!item || !ws.toggleTask(Number(item.dataset.line), input.checked)) input.checked = !input.checked;
   }
 </script>
 

@@ -510,14 +510,15 @@ export class Workspace {
     this.schedulePersist(doc);
   }
 
-  toggleTask(line: number, checked: boolean): void {
+  // Returns false when the line holds no task marker to change.
+  toggleTask(line: number, checked: boolean): boolean {
     const doc = this.current;
-    if (!doc) return;
+    if (!doc) return false;
     const lines = doc.content.split('\n');
     const source = lines[line];
-    if (source == null) return;
-    const next = source.replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)[ xX](\])/, (_m, a: string, b: string) => `${a}${checked ? 'x' : ' '}${b}`);
-    if (next === source) return;
+    if (source == null) return false;
+    const next = setTaskMark(source, checked);
+    if (next === null) return false;
     if (this.editor) {
       this.editor.replaceLine(line, next);
     } else {
@@ -526,6 +527,7 @@ export class Workspace {
     }
     this.readSource = doc.content;
     this.readStale = false;
+    return true;
   }
 
   private schedulePersist(doc: WaffleDoc, delay = 500): void {
@@ -701,6 +703,13 @@ export class Workspace {
     // A shortcut acts on the document, so the menu should not stay open over it.
     if (event.defaultPrevented) this.menuOpen = false;
   }
+}
+
+// Ticks or clears the task box on a list item line, which may sit inside quotes or start a footnote.
+export function setTaskMark(line: string, checked: boolean): string | null {
+  const match = /^((?:[ \t]*>)*[ \t]*(?:\[\^[^\]]+\]:[ \t]*)?(?:[-*+]|\d+[.)])[ \t]+\[)[ xX](\])/.exec(line);
+  if (!match) return null;
+  return match[1] + (checked ? 'x' : ' ') + line.slice(match[1].length + 1);
 }
 
 export const [getWorkspace, setWorkspace] = createContext<Workspace>();
