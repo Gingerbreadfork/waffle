@@ -143,7 +143,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 export interface RenderOptions {
   // Maps an image's src to one the webview can load, or returns it unchanged.
   resolveImage?: (src: string) => string;
-  // Leaves out the copy buttons and language labels, which only work in the app.
+  // For a page outside the app: no copy buttons, language labels or source lines.
   bare?: boolean;
 }
 
@@ -188,7 +188,15 @@ function finishHtml(html: string, { resolveImage, bare }: RenderOptions): string
     }
     p.replaceWith(figure);
   }
-  if (bare) return doc.body.innerHTML;
+  if (bare) {
+    // A saved page can't change the file, so its task boxes only show their state.
+    for (const box of doc.querySelectorAll('input.task-check')) box.setAttribute('disabled', '');
+    for (const el of doc.querySelectorAll('[data-line]')) {
+      el.removeAttribute('data-line');
+      el.removeAttribute('data-line-end');
+    }
+    return doc.body.innerHTML;
+  }
   for (const pre of doc.querySelectorAll('pre')) {
     const button = doc.createElement('button');
     button.type = 'button';
@@ -251,44 +259,4 @@ function cleanInline(s: string): string {
     .replace(/[*_~`]+/g, '')
     .replace(/<[^>]+>/g, '')
     .trim();
-}
-
-export function exportHtml(title: string, body: string): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${md.utils.escapeHtml(title)}</title>
-<style>
-  body { margin: 0; background: #faf3e0; color: #4a3118; font-family: 'Fraunces', 'Iowan Old Style', Georgia, serif; font-size: 19px; line-height: 1.62; }
-  main { max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem 8rem; }
-  h1, h2, h3, h4 { color: #2b1a0d; line-height: 1.15; }
-  h1 { font-size: 2.6rem; margin: 0 0 1.5rem; }
-  h2 { font-size: 1.8rem; margin: 3rem 0 0.9rem; }
-  h3 { font-size: 1.35rem; margin: 2.2rem 0 0.7rem; }
-  a { color: #4a5aa8; }
-  blockquote { margin: 1.75rem 0; padding-left: 1.35rem; border-left: 3px solid #d79d36; font-style: italic; }
-  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; }
-  :not(pre) > code { background: #f2e7cb; padding: 0.12em 0.4em; border-radius: 5px; }
-  pre { background: #f2e7cb; padding: 1.1rem 1.25rem; border-radius: 10px; overflow-x: auto; font-size: 0.82em; line-height: 1.6; }
-  table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
-  th { text-align: left; border-bottom: 2px solid #cdb884; padding: 0.5em 0.75em; }
-  td { border-bottom: 1px solid #e5d7b3; padding: 0.55em 0.75em; vertical-align: top; }
-  hr { border: 0; text-align: center; margin: 3rem 0; }
-  hr::after { content: '▪ ▪ ▪'; color: #d79d36; letter-spacing: 0.5em; }
-  img { max-width: 100%; height: auto; border-radius: 10px; }
-  .table-wrap { overflow-x: auto; }
-  li.task { list-style: none; }
-  .footnotes { margin-top: 3rem; border-top: 1px solid #e5d7b3; padding-top: 1rem; font-size: 0.86em; color: #8b6d4b; }
-  .footnotes-sep { display: none; }
-</style>
-</head>
-<body>
-<main>
-${body}
-</main>
-</body>
-</html>
-`;
 }

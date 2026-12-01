@@ -5,7 +5,8 @@ import { confirm, message } from '@tauri-apps/plugin-dialog';
 import type { WaffleDoc } from './types';
 import { openLibrary, type Library } from './library';
 import * as files from './files';
-import { deriveTitle, snippet, docStats, renderMarkdown, exportHtml } from './markdown';
+import { deriveTitle, snippet, docStats, renderMarkdown } from './markdown';
+import { exportPage } from './export';
 import { settings, storedTheme, systemTheme, saveTheme, type Theme } from './settings';
 import { toasts } from './toasts.svelte';
 import type { EditorApi, Anchor } from './editor';
@@ -450,7 +451,7 @@ export class Workspace {
     const doc = this.current;
     if (!doc) return;
     const { html } = renderMarkdown(doc.content, { bare: true });
-    const out = exportHtml(doc.title, html);
+    const out = await exportPage(doc.title, html);
     const name = files.fileNameFor(doc.title, 'html');
     if (this.native) {
       const path = await files.saveFileDialog(name, 'html');
