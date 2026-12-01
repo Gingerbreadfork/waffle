@@ -1,6 +1,7 @@
 mod library;
 
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -12,27 +13,37 @@ struct OpenedFiles(Mutex<Vec<String>>);
 
 #[tauri::command]
 fn take_opened_files(files: State<OpenedFiles>) -> Vec<String> {
-    std::mem::take(&mut *files.0.lock().unwrap())
+    std::mem::take(&mut *files.0.lock().unwrap_or_else(|e| e.into_inner()))
 }
 
-/// Queues the files among `args` and tells the window there are files to open.
-fn queue_files(app: &AppHandle, args: &[String], cwd: &Path) {
-    let paths: Vec<_> = args
-        .iter()
-        .filter(|arg| !arg.starts_with('-'))
+/// Queues the files named in command line `args`, relative to `cwd`.
+fn queue_args(app: &AppHandle, args: impl IntoIterator<Item = OsString>, cwd: &Path) {
+    let paths = args
+        .into_iter()
+        .filter(|arg| !arg.to_string_lossy().starts_with('-'))
         .map(|arg| cwd.join(arg))
-        .filter(|path| path.is_file())
         .collect();
+    queue_paths(app, paths);
+}
+
+/// Queues the files among `paths` and tells the window there are files to open.
+fn queue_paths(app: &AppHandle, paths: Vec<PathBuf>) {
+    let paths: Vec<_> = paths.into_iter().filter(|path| path.is_file()).collect();
     if paths.is_empty() {
         return;
     }
     let scope = app.fs_scope();
     let state = app.state::<OpenedFiles>();
-    let mut queue = state.0.lock().unwrap();
+    let mut queue = state.0.lock().unwrap_or_else(|e| e.into_inner());
     for path in paths {
+        // The window can only name files by UTF-8 paths.
+        let Some(text) = path.to_str() else {
+            log::warn!("Skipping {}, whose path isn't UTF-8", path.display());
+            continue;
+        };
         // The file may sit outside the static scope, such as on another disk or in a portal.
         let _ = scope.allow_file(&path);
-        queue.push(path.to_string_lossy().into_owned());
+        queue.push(text.to_owned());
     }
     drop(queue);
     let _ = app.emit("opened-files", ());
@@ -72,7 +83,11 @@ pub fn run() {
     tauri::Builder::default()
         // A second launch, such as opening a file from the file manager, hands its files to this one.
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            queue_files(app, argv.get(1..).unwrap_or_default(), Path::new(&cwd));
+            queue_args(
+                app,
+                argv.into_iter().skip(1).map(OsString::from),
+                Path::new(&cwd),
+            );
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
@@ -114,13 +129,26 @@ pub fn run() {
                     let _ = window.show();
                 }
             });
-            let args: Vec<String> = std::env::args_os()
-                .skip(1)
-                .filter_map(|arg| arg.into_string().ok())
-                .collect();
-            queue_files(app.handle(), &args, &std::env::current_dir()?);
+            queue_args(
+                app.handle(),
+                std::env::args_os().skip(1),
+                &std::env::current_dir()?,
+            );
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Waffle");
+        .build(tauri::generate_context!())
+        .expect("error while building Waffle")
+        .run(|app, event| {
+            // macOS hands over files opened from Finder as an event rather than arguments.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let paths = urls
+                    .into_iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .collect();
+                queue_paths(app, paths);
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
