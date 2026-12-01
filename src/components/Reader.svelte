@@ -178,8 +178,10 @@
     }
   }
 
-  // Double-click a block to edit it: the line under the pointer opens under the cursor.
+  // Ctrl or Cmd and double-click a block to edit it: the line under the pointer opens under the cursor.
+  // A plain double-click is left to select a word.
   function ondblclick(event: MouseEvent) {
+    if (!(ws.isMac ? event.metaKey : event.ctrlKey)) return;
     const target = event.target as HTMLElement;
     if (target.closest('a, button, input, pre')) return;
     const block = target.closest<HTMLElement>('[data-line]');

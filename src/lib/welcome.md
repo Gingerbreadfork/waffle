@@ -2,7 +2,7 @@
 
 Waffle is a place to read and write Markdown. It has two rooms: one for reading, one for writing. Each is built for its own job, and you move between them with a single key.
 
-You're in the reading room now. Press **Ctrl+E** (⌘E on a Mac) to step into the writing room, and press it again to come back. Or double-click any paragraph to start editing right there.
+You're in the reading room now. Press **Ctrl+E** (⌘E on a Mac) to step into the writing room, and press it again to come back. Or hold Ctrl (⌘ on a Mac) and double-click any paragraph to start editing right there.
 
 ## Reading
 

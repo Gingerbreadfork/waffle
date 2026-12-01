@@ -82,8 +82,8 @@ your system's dictionaries, and can be turned off in the menu.
 **Keeps your place.** Switching rooms maps the line at the top of your screen to the same
 line on the other side, using the source positions Markdown rendering already knows. When
 you come back to reading, the block you were editing glows for a moment so your eye lands on
-it. Double-click any paragraph while reading and the editor opens with the cursor on that
-line.
+it. Hold Ctrl (⌘ on a Mac) and double-click any paragraph while reading, and the editor
+opens with the cursor on that line. A plain double-click selects a word, as usual.
 
 **Focus mode.** One switch in the bottom bar dims everything except the paragraph you're in.
 
@@ -151,7 +151,7 @@ place of Ctrl.
 | --- | --- |
 | Switch between reading and writing | Ctrl+E |
 | Back to reading | Esc |
-| Edit the paragraph under the pointer | Double-click it while reading |
+| Edit the paragraph under the pointer | Ctrl+double-click it while reading |
 | Focus mode | Focus, in the bottom bar |
 | Page width | Page width, in the menu at the top right |
 | Larger, smaller, reset text | Ctrl+=, Ctrl+-, Ctrl+0 |
