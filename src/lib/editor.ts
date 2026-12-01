@@ -193,37 +193,44 @@ const focusModePlugin = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
-// Inline formatting commands that wrap or unwrap the selection.
+// Inline formatting commands that wrap or unwrap the selection, or the word at the cursor.
+// `markers` lists the spellings that count as already formatted; the first is the one added.
 
-function toggleWrap(marker: string) {
+export function toggleWrap(markers: string[]) {
   return (view: EditorView): boolean => {
-    const changes = view.state.changeByRange((range) => {
+    const { state } = view;
+    const changes = state.changeByRange((range) => {
       let { from, to } = range;
-      const state = view.state;
-      const len = marker.length;
-      const before = state.sliceDoc(Math.max(0, from - len), from);
-      const after = state.sliceDoc(to, to + len);
-      if (before === marker && after === marker) {
-        return {
-          changes: [
-            { from: from - len, to: from },
-            { from: to, to: to + len },
-          ],
-          range: EditorSelection.range(from - len, to - len),
-        };
-      }
-      const text = state.sliceDoc(from, to);
-      if (text.length >= 2 * len && text.startsWith(marker) && text.endsWith(marker)) {
-        const inner = text.slice(len, -len);
-        return { changes: { from, to, insert: inner }, range: EditorSelection.range(from, from + inner.length) };
-      }
       if (from === to) {
         const word = state.wordAt(from);
-        if (word) {
-          from = word.from;
-          to = word.to;
+        if (word) ({ from, to } = word);
+      }
+      for (const marker of markers) {
+        const len = marker.length;
+        // A single * beside a second one is part of bold, not italic.
+        const stray = (pos: number) => len === 1 && state.sliceDoc(pos, pos + 1) === marker;
+        const outside = state.sliceDoc(Math.max(0, from - len), from) === marker && state.sliceDoc(to, to + len) === marker;
+        if (outside && !stray(from - len - 1) && !stray(to + len)) {
+          const keep = range.empty ? EditorSelection.cursor(range.from - len) : EditorSelection.range(from - len, to - len);
+          return {
+            changes: [
+              { from: from - len, to: from },
+              { from: to, to: to + len },
+            ],
+            range: keep,
+          };
+        }
+        const text = state.sliceDoc(from, to);
+        if (text.length >= 2 * len && text.startsWith(marker) && text.endsWith(marker) && !stray(from + len) && !stray(to - len - 1)) {
+          const inner = text.slice(len, -len);
+          const keep = range.empty
+            ? EditorSelection.cursor(Math.max(from, Math.min(range.from - len, from + inner.length)))
+            : EditorSelection.range(from, from + inner.length);
+          return { changes: { from, to, insert: inner }, range: keep };
         }
       }
+      const marker = markers[0];
+      const len = marker.length;
       const selected = state.sliceDoc(from, to);
       return {
         changes: { from, to, insert: marker + selected + marker },
@@ -269,8 +276,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     focusModeField,
     focusModePlugin,
     keymap.of([
-      { key: 'Mod-b', run: toggleWrap('**') },
-      { key: 'Mod-i', run: toggleWrap('_') },
+      { key: 'Mod-b', run: toggleWrap(['**', '__']) },
+      { key: 'Mod-i', run: toggleWrap(['_', '*']) },
       { key: 'Mod-k', run: insertLink },
       {
         key: 'Escape',
