@@ -14,6 +14,7 @@
     ws.editor = api;
     untrack(() => {
       api.setFocusMode(ws.focus);
+      api.setSpellcheck(ws.spellcheck);
       if (ws.current) api.setContent(ws.current.content, ws.current.cursor);
     });
     return () => {
@@ -24,6 +25,10 @@
 
   $effect(() => {
     ws.editor?.setFocusMode(ws.focus);
+  });
+
+  $effect(() => {
+    ws.editor?.setSpellcheck(ws.spellcheck);
   });
 </script>
 

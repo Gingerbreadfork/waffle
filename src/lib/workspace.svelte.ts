@@ -46,6 +46,7 @@ export class Workspace {
   mode = $state<Mode>('read');
   theme = $state<Theme>('light');
   focus = $state(false);
+  spellcheck = $state(true);
   pageWidth = $state<PageWidth>('medium');
   showContents = $state(true);
   contentsEnabled = $state(true);
@@ -94,6 +95,7 @@ export class Workspace {
       if (!storedTheme()) this.applyTheme(e.matches ? 'dark' : 'light', false);
     });
     this.focus = settings.get('focus', false);
+    this.spellcheck = settings.get('spellcheck', true);
     const width = settings.get<string>('pageWidth', 'medium');
     if (PAGE_WIDTHS.some((w) => w.id === width)) this.pageWidth = width as PageWidth;
     this.showContents = settings.get('contents', true);
@@ -641,6 +643,11 @@ export class Workspace {
   toggleFocus(): void {
     this.focus = !this.focus;
     settings.set('focus', this.focus);
+  }
+
+  toggleSpellcheck(): void {
+    this.spellcheck = !this.spellcheck;
+    settings.set('spellcheck', this.spellcheck);
   }
 
   toggleContents(): void {

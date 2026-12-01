@@ -1,4 +1,4 @@
-import { EditorState, EditorSelection, StateEffect, StateField, RangeSetBuilder } from '@codemirror/state';
+import { EditorState, EditorSelection, StateEffect, StateField, RangeSetBuilder, Compartment } from '@codemirror/state';
 import {
   EditorView,
   keymap,
@@ -34,6 +34,7 @@ export interface EditorApi {
   focus(): void;
   blur(): void;
   setFocusMode(on: boolean): void;
+  setSpellcheck(on: boolean): void;
   find(): void;
   relayout(): void;
 }
@@ -257,8 +258,14 @@ function insertLink(view: EditorView): boolean {
   return true;
 }
 
+// CodeMirror turns the browser's spelling and autocorrect off unless asked.
+const spelling = new Compartment();
+const spellAttributes = (on: boolean) =>
+  EditorView.contentAttributes.of(on ? { spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' } : {});
+
 export function createEditor(parent: HTMLElement, options: EditorOptions): { api: EditorApi; destroy(): void } {
   let focusOn = false;
+  let spellOn = true;
 
   const extensions = [
     history(),
@@ -298,7 +305,10 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     }),
   ];
 
-  const view = new EditorView({ parent, state: EditorState.create({ doc: '', extensions }) });
+  const stateFor = (doc: string, anchor = 0) =>
+    EditorState.create({ doc, extensions: [extensions, spelling.of(spellAttributes(spellOn))], selection: { anchor } });
+
+  const view = new EditorView({ parent, state: stateFor('') });
 
   const lineNumber = (line: number) => Math.min(Math.max(line + 1, 1), view.state.doc.lines);
 
@@ -306,7 +316,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     // A new document gets a fresh state so undo history never crosses documents.
     setContent(text, cursor) {
       const pos = Math.min(cursor ?? 0, text.length);
-      view.setState(EditorState.create({ doc: text, extensions, selection: { anchor: pos } }));
+      view.setState(stateFor(text, pos));
       if (focusOn) view.dispatch({ effects: setFocusMode.of(true) });
     },
     getContent: () => view.state.doc.toString(),
@@ -355,6 +365,10 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     setFocusMode(on) {
       focusOn = on;
       if (view.state.field(focusModeField) !== on) view.dispatch({ effects: setFocusMode.of(on) });
+    },
+    setSpellcheck(on) {
+      spellOn = on;
+      view.dispatch({ effects: spelling.reconfigure(spellAttributes(on)) });
     },
     find: () => void openSearchPanel(view),
     // The column width is set in CSS, which the editor does not watch.

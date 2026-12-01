@@ -38,6 +38,35 @@ fn queue_files(app: &AppHandle, args: &[String], cwd: &Path) {
     let _ = app.emit("opened-files", ());
 }
 
+/// WebKitGTK leaves spell checking off until the app turns it on for a set of languages.
+#[cfg(target_os = "linux")]
+fn enable_spell_checking(app: &AppHandle) {
+    use webkit2gtk::{WebContextExt, WebViewExt};
+
+    let locale = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default();
+    let language = locale
+        .split(['.', '@'])
+        .next()
+        .unwrap_or_default()
+        .to_owned();
+    let language = match language.as_str() {
+        "" | "C" | "POSIX" => "en_US".to_owned(),
+        _ => language,
+    };
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.with_webview(move |webview| {
+            if let Some(context) = webview.inner().context() {
+                context.set_spell_checking_enabled(true);
+                context.set_spell_checking_languages(&[language.as_str()]);
+            }
+        });
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -75,6 +104,8 @@ pub fn run() {
                 app.handle()
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
             }
+            #[cfg(target_os = "linux")]
+            enable_spell_checking(app.handle());
             // The page shows the window once it has painted. This catches a page that never does.
             let handle = app.handle().clone();
             std::thread::spawn(move || {

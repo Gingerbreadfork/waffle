@@ -68,7 +68,8 @@ same column width as the page so the switch feels like turning over the same she
 Headings grow, bold and italic show, links are coloured, fenced code is highlighted in its
 own language, and the Markdown punctuation is a muted ochre so it stays legible without
 shouting. Enter continues a list, Tab indents it, Ctrl+B, Ctrl+I and Ctrl+K wrap or unwrap
-the selection, and Ctrl+F opens find and replace.
+the selection, and Ctrl+F opens find and replace. Spelling is checked as you type, using
+your system's dictionaries, and can be turned off in the menu.
 
 <p align="center">
   <picture>

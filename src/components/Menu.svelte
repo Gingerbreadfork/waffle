@@ -73,6 +73,9 @@
   <button role="menuitemcheckbox" class="check" aria-checked={ws.contentsEnabled} onclick={() => ws.toggleContentsEnabled()}>
     Contents<span class="switch" aria-hidden="true"></span>
   </button>
+  <button role="menuitemcheckbox" class="check" aria-checked={ws.spellcheck} onclick={() => ws.toggleSpellcheck()}>
+    Check spelling<span class="switch" aria-hidden="true"></span>
+  </button>
   <hr />
   {#if confirming}
     {@const unsaved = !!ws.current && ws.isUnsaved(ws.current)}
