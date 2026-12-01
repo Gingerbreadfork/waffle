@@ -150,7 +150,8 @@ export interface RenderOptions {
 export function renderMarkdown(src: string, opts: RenderOptions = {}): Rendered {
   const env: Env = {};
   const raw = md.render(src, env);
-  const html = finishHtml(DOMPurify.sanitize(raw, { ADD_ATTR: ['target'] }), opts);
+  // The page shares the app's document, so a <style> block would restyle the whole app.
+  const html = finishHtml(DOMPurify.sanitize(raw, { ADD_ATTR: ['target'], FORBID_TAGS: ['style'] }), opts);
   return { html, toc: env.toc ?? [] };
 }
 
