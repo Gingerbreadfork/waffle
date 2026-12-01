@@ -19,6 +19,7 @@
   const tocEntries = $derived(rendered.toc.filter((entry) => entry.level <= 3));
   const empty = $derived(ws.readSource.trim() === '');
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   // The contents fit when each margin beside the page has room for them.
   const tocFits = $derived(ws.measureRem !== null && viewWidth >= (ws.measureRem + 32) * rem);
@@ -105,7 +106,7 @@
     const el = article.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
     if (!el) return;
     const top = root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - BAR_INSET - 20;
-    root.scrollTo({ top, behavior: 'smooth' });
+    root.scrollTo({ top, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
   }
 
   let pending = false;
