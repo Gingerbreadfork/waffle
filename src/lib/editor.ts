@@ -12,7 +12,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { searchKeymap, highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
+import { searchKeymap, highlightSelectionMatches, openSearchPanel, closeSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting, HighlightStyle, bracketMatching, indentUnit } from '@codemirror/language';
@@ -281,8 +281,9 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
       { key: 'Mod-k', run: insertLink },
       {
         key: 'Escape',
-        run: () => {
-          options.onEscape();
+        run: (view) => {
+          if (searchPanelOpen(view.state)) closeSearchPanel(view);
+          else options.onEscape();
           return true;
         },
       },
