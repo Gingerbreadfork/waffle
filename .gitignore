@@ -3,3 +3,6 @@ dist
 .DS_Store
 *.local
 .svelte-check
+
+# Local scratch space, never committed
+/workdir/
