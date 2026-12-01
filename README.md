@@ -321,6 +321,7 @@ pnpm install
 pnpm tauri dev              # run with hot reload
 pnpm tauri build            # packages for this platform in src-tauri/target/release/bundle
 pnpm check                  # type check
+pnpm test                   # unit tests
 ```
 
 On Linux the build produces an `.rpm`, a `.deb` and an `.AppImage`, which install as shown
