@@ -28,8 +28,8 @@ modules:
     sources:
       - type: file
         dest-filename: waffle.deb
-        url: https://github.com/Gingerbreadfork/waffle/releases/download/v0.1.7/Waffle_0.1.7_amd64.deb
-        sha256: 20748fb0fb11bb5bd88b4ec6814857215487d21e3bb534d0a510db6c897b53e9
+        url: https://github.com/Gingerbreadfork/waffle/releases/download/v0.2.0/Waffle_0.2.0_amd64.deb
+        sha256: 3fe5aeccd7c35cf2830c448d206107468fa037a59abe7d289ba03723d4c7a963
         only-arches:
           - x86_64
         x-checker-data:
