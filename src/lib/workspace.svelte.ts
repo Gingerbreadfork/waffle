@@ -1,7 +1,7 @@
 import { createContext, tick } from 'svelte';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { confirm } from '@tauri-apps/plugin-dialog';
+import { confirm, message } from '@tauri-apps/plugin-dialog';
 import type { WaffleDoc } from './types';
 import { openLibrary, type Library } from './library';
 import * as files from './files';
@@ -150,14 +150,19 @@ export class Workspace {
     });
     await getCurrentWindow().onCloseRequested(async (event) => {
       await this.flushPersist();
-      if (!this.dirty || !this.current) return;
-      const close = await confirm(`Close without saving your changes to ${this.current.fileName}?`, {
+      const unsaved = this.unsavedFiles();
+      if (!unsaved.length) return;
+      const names = unsaved.map((d) => d.fileName).join(', ');
+      const what = unsaved.length === 1 ? names : `${unsaved.length} files (${names})`;
+      const buttons = { yes: 'Save and close', no: 'Close anyway', cancel: 'Keep editing' };
+      const choice = await message(`Your changes to ${what} haven't been saved to disk.`, {
         title: 'Unsaved changes',
         kind: 'warning',
-        okLabel: 'Close anyway',
-        cancelLabel: 'Keep editing',
+        buttons,
       });
-      if (!close) event.preventDefault();
+      if (choice === buttons.no) return;
+      if (choice === buttons.yes && (await this.saveFiles(unsaved))) return;
+      event.preventDefault();
     });
   }
 
@@ -329,6 +334,19 @@ export class Workspace {
     if (!doc) return;
     if (!doc.path || !this.native) return this.saveAs();
     if (await this.mayOverwrite(doc, doc.path)) await this.writeDoc(doc, doc.path);
+  }
+
+  // File-backed documents whose text differs from what is on disk.
+  unsavedFiles(): WaffleDoc[] {
+    return this.docs.filter((d) => d.path && d.content !== d.diskContent);
+  }
+
+  private async saveFiles(docs: WaffleDoc[]): Promise<boolean> {
+    for (const doc of docs) {
+      if (!(await this.mayOverwrite(doc, doc.path!)) || !(await this.writeDoc(doc, doc.path!))) return false;
+    }
+    await this.flushPersist();
+    return true;
   }
 
   // Asks before replacing a file that changed outside Waffle since it was last read or written.
