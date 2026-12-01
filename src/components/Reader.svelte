@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getWorkspace, BAR_INSET } from '../lib/workspace.svelte';
-  import { renderMarkdown } from '../lib/markdown';
+  import { renderMarkdown, needsMoreLanguages, loadAllLanguages } from '../lib/markdown';
   import { openExternal, localImageSrc, native } from '../lib/files';
   import Find from './Find.svelte';
 
@@ -13,9 +13,16 @@
   let viewWidth = $state(0);
 
   const docPath = $derived(native ? ws.current?.path : undefined);
-  const rendered = $derived(
-    renderMarkdown(ws.readSource, { resolveImage: docPath ? (src) => localImageSrc(src, docPath) : undefined }),
-  );
+  // Bumped once more highlighting languages have loaded, to render the page again.
+  let languages = $state(0);
+  const rendered = $derived.by(() => {
+    void languages;
+    return renderMarkdown(ws.readSource, { resolveImage: docPath ? (src) => localImageSrc(src, docPath) : undefined });
+  });
+
+  $effect(() => {
+    if (needsMoreLanguages(ws.readSource)) void loadAllLanguages().then(() => languages++);
+  });
   const tocEntries = $derived(rendered.toc.filter((entry) => entry.level <= 3));
   const empty = $derived(ws.readSource.trim() === '');
 

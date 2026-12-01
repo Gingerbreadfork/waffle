@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, deriveTitle, snippet, docStats } from './markdown';
+import { renderMarkdown, deriveTitle, snippet, docStats, needsMoreLanguages, loadAllLanguages } from './markdown';
 
 describe('renderMarkdown', () => {
   it('marks blocks with their source lines', () => {
@@ -96,5 +96,16 @@ describe('front matter', () => {
   it('only counts at the very top', () => {
     const { html } = renderMarkdown('Text\n\n---\na: b\n---\n');
     expect(html).not.toContain('front-matter');
+  });
+});
+
+describe('highlighting languages', () => {
+  it('loads languages beyond the common set when a page needs one', async () => {
+    const src = '```haskell\nmain = putStrLn "hi"\n```\n';
+    expect(needsMoreLanguages(src)).toBe(true);
+    expect(renderMarkdown(src).html).not.toContain('hljs-');
+    await loadAllLanguages();
+    expect(needsMoreLanguages(src)).toBe(false);
+    expect(renderMarkdown(src).html).toContain('hljs-');
   });
 });

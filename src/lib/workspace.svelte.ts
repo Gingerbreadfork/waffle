@@ -6,7 +6,7 @@ import { confirm, message } from '@tauri-apps/plugin-dialog';
 import type { WaffleDoc } from './types';
 import { openLibrary, type Library } from './library';
 import * as files from './files';
-import { deriveTitle, snippet, docStats, renderMarkdown } from './markdown';
+import { deriveTitle, snippet, docStats, renderMarkdown, needsMoreLanguages, loadAllLanguages } from './markdown';
 import { exportPage } from './export';
 import { settings, storedTheme, systemTheme, saveTheme, type Theme } from './settings';
 import { toasts } from './toasts.svelte';
@@ -565,6 +565,7 @@ export class Workspace {
     this.syncEditor();
     const doc = this.current;
     if (!doc) return;
+    if (needsMoreLanguages(doc.content)) await loadAllLanguages();
     const { html } = renderMarkdown(doc.content, { bare: true });
     const out = await exportPage(doc.title, html);
     const name = files.fileNameFor(doc.title, 'html');

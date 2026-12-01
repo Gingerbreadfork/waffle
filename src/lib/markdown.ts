@@ -1,7 +1,8 @@
 import MarkdownIt from 'markdown-it';
 import type { MarkdownIt as MarkdownItInstance, StateCore, Token } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
-import hljs from 'highlight.js/lib/common';
+import hljsCommon from 'highlight.js/lib/common';
+import type { HLJSApi } from 'highlight.js';
 import DOMPurify from 'dompurify';
 
 export interface TocEntry {
@@ -17,6 +18,25 @@ export interface Rendered {
 }
 
 type Env = { toc?: TocEntry[] };
+
+// The common languages are bundled; the rest load the first time a page needs one.
+let hljs: HLJSApi = hljsCommon;
+let allLanguages: Promise<void> | null = null;
+
+export function needsMoreLanguages(src: string): boolean {
+  if (hljs !== hljsCommon) return false;
+  for (const match of src.matchAll(/^[ \t]{0,3}(?:`{3,}|~{3,})[ \t]*([^\s`{]+)/gm)) {
+    if (!hljs.getLanguage(match[1])) return true;
+  }
+  return false;
+}
+
+export function loadAllLanguages(): Promise<void> {
+  allLanguages ??= import('highlight.js').then(({ default: full }) => {
+    hljs = full;
+  });
+  return allLanguages;
+}
 
 const md = new MarkdownIt({
   html: true,
