@@ -683,6 +683,33 @@ export class Workspace {
     }
   }
 
+  // Writes every document as a Markdown file into a chosen folder, never over an existing file.
+  async exportAll(): Promise<void> {
+    this.syncEditor();
+    let folder: string | null;
+    try {
+      folder = await files.pickFolder('Export all documents to');
+    } catch (err) {
+      console.error(err);
+      toasts.show("Couldn't show the folder dialog");
+      return;
+    }
+    if (!folder) return;
+    const taken = new Set<string>();
+    let written = 0;
+    for (const doc of this.sortedDocs) {
+      try {
+        const name = await files.freeName(folder, files.fileNameFor(doc.title), taken);
+        await files.writeFile(files.joinPath(folder, name), files.encodeText(doc.content, doc.eol, doc.bom));
+        written++;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    const missed = this.docs.length - written;
+    toasts.show(`Exported ${written} ${written === 1 ? 'document' : 'documents'}${missed ? `; ${missed} couldn't be written` : ''}`, 5000);
+  }
+
   async copyMarkdown(): Promise<void> {
     this.syncEditor();
     if (!this.current) return;

@@ -115,7 +115,8 @@ it off the list.
 </p>
 
 **Gets it out again.** Export as a standalone HTML page, copy the Markdown, or print the
-reading room with a stylesheet made for paper.
+reading room with a stylesheet made for paper. Export all documents writes every document
+in the list into a folder you choose, one Markdown file each, for a backup or a move.
 
 **Follows your desktop.** Light and dark themes track the system setting until you pin one
 with the button in the top bar, and the menu's Theme choice sets it back to System.

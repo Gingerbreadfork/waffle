@@ -92,6 +92,9 @@
   <hr />
   <button role="menuitem" onclick={() => run(() => ws.find())}>Find<kbd>{ws.modKey} F</kbd></button>
   <button role="menuitem" onclick={() => run(() => ws.exportHtml())}>Export as HTML</button>
+  {#if ws.native}
+    <button role="menuitem" onclick={() => run(() => ws.exportAll())}>Export all documents</button>
+  {/if}
   <button role="menuitem" onclick={() => run(() => ws.copyMarkdown())}>Copy Markdown</button>
   <button role="menuitem" onclick={() => run(() => ws.print())}>Print<kbd>{ws.modKey} P</kbd></button>
   <hr />

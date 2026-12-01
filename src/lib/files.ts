@@ -71,11 +71,7 @@ export function isImagePath(path: string): boolean {
 // overwritten, and returns the name it got. `source` is the image's bytes or a file to copy.
 export async function saveImage(folder: string, name: string, source: Uint8Array | string): Promise<string> {
   await mkdir(folder, { recursive: true });
-  const dot = name.lastIndexOf('.');
-  const stem = dot > 0 ? name.slice(0, dot) : name;
-  const ext = dot > 0 ? name.slice(dot) : '';
-  let candidate = name;
-  for (let n = 1; await exists(joinPath(folder, candidate)); n++) candidate = `${stem}-${n}${ext}`;
+  const candidate = await freeName(folder, name);
   const target = joinPath(folder, candidate);
   if (typeof source === 'string') await copyFile(source, target);
   else await writeBytes(target, source);
@@ -139,6 +135,22 @@ export async function pickFiles(): Promise<string[] | File[]> {
     input.oncancel = () => resolve([]);
     input.click();
   });
+}
+
+export async function pickFolder(title: string): Promise<string | null> {
+  if (!native) return null;
+  return open({ directory: true, multiple: false, title });
+}
+
+// A name in `folder` that no file has yet, numbering it if needed.
+export async function freeName(folder: string, name: string, taken: Set<string> = new Set()): Promise<string> {
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  let candidate = name;
+  for (let n = 1; taken.has(candidate) || (await exists(joinPath(folder, candidate))); n++) candidate = `${stem}-${n}${ext}`;
+  taken.add(candidate);
+  return candidate;
 }
 
 // Files the desktop asked Waffle to open, at launch or from a later launch.
