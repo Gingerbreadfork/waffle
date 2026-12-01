@@ -105,7 +105,8 @@ function headingIds(m: MarkdownItInstance) {
       const n = used.get(id) ?? 0;
       used.set(id, n + 1);
       if (n) id = `${id}-${n}`;
-      t.attrSet('id', id);
+      // Set as the id after sanitising, which strips ids such as "title" that name page properties.
+      t.attrSet('data-heading-id', id);
       toc.push({ level: Number(t.tag[1]), text, id, line: t.map?.[0] ?? 0 });
     }
   });
@@ -161,6 +162,10 @@ export function renderMarkdown(src: string, opts: RenderOptions = {}): Rendered 
 // figures, and a copy button plus language label on code blocks.
 function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): string {
   const doc = body.ownerDocument;
+  for (const heading of doc.querySelectorAll<HTMLElement>('[data-heading-id]')) {
+    heading.id = heading.dataset.headingId!;
+    heading.removeAttribute('data-heading-id');
+  }
   if (resolveImage) {
     for (const img of doc.querySelectorAll('img')) {
       const src = img.getAttribute('src');
