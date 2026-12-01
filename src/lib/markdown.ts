@@ -151,14 +151,16 @@ export function renderMarkdown(src: string, opts: RenderOptions = {}): Rendered 
   const env: Env = {};
   const raw = md.render(src, env);
   // The page shares the app's document, so a <style> block would restyle the whole app.
-  const html = finishHtml(DOMPurify.sanitize(raw, { ADD_ATTR: ['target'], FORBID_TAGS: ['style'] }), opts);
+  // Returns the sanitiser's own inert body, so images don't load before their paths are resolved.
+  const body = DOMPurify.sanitize(raw, { ADD_ATTR: ['target'], FORBID_TAGS: ['style'], RETURN_DOM: true }) as HTMLElement;
+  const html = finishHtml(body, opts);
   return { html, toc: env.toc ?? [] };
 }
 
 // Reader affordances added after sanitising: scrollable tables, captioned
 // figures, and a copy button plus language label on code blocks.
-function finishHtml(html: string, { resolveImage, bare }: RenderOptions): string {
-  const doc = new DOMParser().parseFromString(`<!doctype html><body>${html}`, 'text/html');
+function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): string {
+  const doc = body.ownerDocument;
   if (resolveImage) {
     for (const img of doc.querySelectorAll('img')) {
       const src = img.getAttribute('src');
@@ -195,7 +197,7 @@ function finishHtml(html: string, { resolveImage, bare }: RenderOptions): string
       el.removeAttribute('data-line');
       el.removeAttribute('data-line-end');
     }
-    return doc.body.innerHTML;
+    return body.innerHTML;
   }
   for (const pre of doc.querySelectorAll('pre')) {
     const button = doc.createElement('button');
@@ -211,7 +213,7 @@ function finishHtml(html: string, { resolveImage, bare }: RenderOptions): string
       pre.append(label);
     }
   }
-  return doc.body.innerHTML;
+  return body.innerHTML;
 }
 
 export function docStats(src: string): { words: number; minutes: number } {
