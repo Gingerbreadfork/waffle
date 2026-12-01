@@ -3,7 +3,11 @@
   import { relativeTime } from '../lib/time';
 
   const ws = getWorkspace();
-  let confirmId = $state<string | null>(null);
+  // A question left open is dropped whenever the drawer opens or closes.
+  let confirmId = $derived.by<string | null>(() => {
+    void ws.shelfOpen;
+    return null;
+  });
   // Relative times are stamped each time the drawer opens.
   const now = $derived(ws.shelfOpen ? Date.now() : 0);
 </script>
