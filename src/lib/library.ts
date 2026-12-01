@@ -1,31 +1,27 @@
-import { isTauri } from '@tauri-apps/api/core';
+import { isTauri, invoke } from '@tauri-apps/api/core';
 import type { WaffleDoc } from './types';
 
+export interface Listing {
+  docs: WaffleDoc[];
+  // Files that could not be read and were moved aside, and the folder they are in.
+  damaged: string[];
+  damagedDir: string;
+}
+
 export interface Library {
-  list(): Promise<WaffleDoc[]>;
+  list(): Promise<Listing>;
   put(doc: WaffleDoc): Promise<void>;
   remove(id: string): Promise<void>;
 }
 
-// The desktop app keeps the library in a JSON store under the app data
-// directory. In a plain browser (dev server) it falls back to IndexedDB.
+// The desktop app keeps one file per document under the app data directory.
+// In a plain browser (dev server) it falls back to IndexedDB.
 export async function openLibrary(): Promise<Library> {
   if (isTauri()) {
-    const { load } = await import('@tauri-apps/plugin-store');
-    const store = await load('library.json', { autoSave: false });
     return {
-      async list() {
-        const entries = await store.entries<WaffleDoc>();
-        return entries.map(([, doc]) => doc);
-      },
-      async put(doc) {
-        await store.set(doc.id, doc);
-        await store.save();
-      },
-      async remove(id) {
-        await store.delete(id);
-        await store.save();
-      },
+      list: () => invoke<Listing>('library_list'),
+      put: (doc) => invoke('library_put', { doc }),
+      remove: (id) => invoke('library_remove', { id }),
     };
   }
 
@@ -34,7 +30,7 @@ export async function openLibrary(): Promise<Library> {
   return {
     async list() {
       const all = await entries<string, WaffleDoc>(store);
-      return all.map(([, doc]) => doc);
+      return { docs: all.map(([, doc]) => doc), damaged: [], damagedDir: '' };
     },
     put: (doc) => set(doc.id, doc, store),
     remove: (id) => del(id, store),

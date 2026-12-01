@@ -29,8 +29,8 @@
     </span>
     <span class="rule" aria-hidden="true"></span>
     <span class="title">{ws.current?.title ?? ''}</span>
-    {#if ws.dirty}
-      <span class="dirty" title="Changes not yet saved to the file"></span>
+    {#if ws.dirty || ws.storageFailed}
+      <span class="dirty" title={ws.storageFailed ? 'Changes are not being kept' : 'Changes not yet saved to the file'}></span>
     {/if}
   </div>
 

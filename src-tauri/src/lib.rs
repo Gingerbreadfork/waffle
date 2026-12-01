@@ -1,3 +1,5 @@
+mod library;
+
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -49,12 +51,17 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_process::init())
         .manage(OpenedFiles::default())
-        .invoke_handler(tauri::generate_handler![take_opened_files])
+        .manage(library::BackedUp::default())
+        .invoke_handler(tauri::generate_handler![
+            take_opened_files,
+            library::library_list,
+            library::library_put,
+            library::library_remove,
+        ])
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(

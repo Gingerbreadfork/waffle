@@ -229,9 +229,9 @@ when you return to it.
 ## Under the hood
 
 - [Tauri 2](https://tauri.app) provides the window and the native pieces: file dialogs,
-  reading and writing files, the clipboard, opening links, and a JSON store in the app data
-  directory for the document list, and the updater. The Rust side registers those plugins,
-  keeps Waffle to a single instance, and hands the window any files it was asked to open.
+  reading and writing files, the clipboard, opening links, and the updater. The Rust side
+  registers those plugins, keeps Waffle to a single instance, hands the window any files it
+  was asked to open, and stores the document list.
 - The interface is [Svelte 5](https://svelte.dev) with runes. One `Workspace` class holds
   the state and the orchestration; components are thin.
 - Markdown is rendered by markdown-it with a few small rules of its own: source line numbers
@@ -260,9 +260,14 @@ src/
 src-tauri/                 the Rust shell: plugins, window, capabilities, opened files
 ```
 
-Documents live in `~/.local/share/io.github.gingerbreadfork.waffle/library.json` on Linux
-and in `%APPDATA%\io.github.gingerbreadfork.waffle\library.json` on Windows. Theme, focus,
-page width and contents preferences live in the web view's local storage.
+Documents live in `~/.local/share/io.github.gingerbreadfork.waffle/documents/` on Linux
+and in `%APPDATA%\io.github.gingerbreadfork.waffle\documents\` on Windows, one JSON file
+each. Every write goes to a temporary file that is renamed into place, so a crash can't leave
+a document half written. The first change to a document in each session keeps the version
+before it in `documents/backup/`, and a file that can't be read is moved to
+`documents/damaged/` rather than overwritten. Development builds use `documents-dev/`
+instead, so they never touch your real documents. Theme, focus, page width and contents
+preferences live in the web view's local storage.
 
 ## Not planned
 

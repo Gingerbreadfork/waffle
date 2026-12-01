@@ -8,7 +8,6 @@
     "core:window:allow-set-title",
     "core:window:allow-destroy",
     "dialog:default",
-    "store:default",
     "opener:default",
     "clipboard-manager:allow-write-text",
     "updater:default",

@@ -53,6 +53,8 @@ export class Workspace {
   findOpen = $state(false);
   dropping = $state(false);
   saving = $state(false);
+  // Set when edits could not be stored in the library, so nothing claims they were saved.
+  storageFailed = $state(false);
   ready = $state(false);
   stats = $state({ words: 0, minutes: 0 });
   readSource = $state('');
@@ -65,6 +67,7 @@ export class Workspace {
   saveLabel = $derived.by(() => {
     const doc = this.current;
     if (!doc) return '';
+    if (this.storageFailed) return 'Not saved';
     if (doc.path) return this.dirty ? `Unsaved changes in ${doc.fileName}` : `Saved to ${doc.fileName}`;
     return this.saving ? 'Saving' : 'Saved';
   });
@@ -96,8 +99,13 @@ export class Workspace {
 
     try {
       this.library = await openLibrary();
-      let docs = await this.library.list();
-      if (docs.length === 0) {
+      const listing = await this.library.list();
+      let docs = listing.docs;
+      if (listing.damaged.length) {
+        const which = listing.damaged.length === 1 ? 'A document' : `${listing.damaged.length} documents`;
+        toasts.show(`${which} couldn't be read and ${listing.damaged.length === 1 ? 'was' : 'were'} set aside in ${listing.damagedDir}`, 10000);
+      }
+      if (docs.length === 0 && !listing.damaged.length) {
         const doc = this.makeDoc(welcome);
         docs = [doc];
         await this.library.put(doc);
@@ -107,11 +115,13 @@ export class Workspace {
       if (!this.current) {
         const last = settings.get<string | null>('lastDoc', null);
         const first = this.sortedDocs.find((d) => d.id === last) ?? this.sortedDocs[0];
-        await this.openDoc(first.id);
+        if (first) await this.openDoc(first.id);
+        else await this.newDoc();
       }
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't load your documents", 4000);
+      toasts.show("Couldn't load your documents. Changes won't be kept until you save to a file.", 8000);
+      if (!this.library) this.storageFailed = true;
       if (!this.current) await this.newDoc();
     } finally {
       this.ready = true;
@@ -193,10 +203,14 @@ export class Workspace {
     if (!doc) return;
     const previous = this.current;
     if (previous && previous !== doc) {
-      previous.readTop = this.reader?.getScrollTop() ?? previous.readTop;
-      previous.cursor = this.editor?.cursor() ?? previous.cursor;
+      const readTop = this.reader?.getScrollTop() ?? previous.readTop;
+      const cursor = this.editor?.cursor() ?? previous.cursor;
+      const moved = readTop !== previous.readTop || cursor !== previous.cursor;
+      previous.readTop = readTop;
+      previous.cursor = cursor;
+      const pending = this.pendingPersist;
       await this.flushPersist();
-      void this.persist(previous);
+      if (moved && pending !== previous) void this.persist(previous);
     }
 
     if (doc.path && this.native) await this.refreshFromDisk(doc);
@@ -249,7 +263,7 @@ export class Workspace {
   async newDoc(): Promise<void> {
     const doc = this.makeDoc('');
     this.docs.push(doc);
-    await this.library?.put($state.snapshot(doc));
+    await this.persist(doc);
     await this.openDoc(doc.id, { mode: 'write' });
   }
 
@@ -299,7 +313,7 @@ export class Workspace {
       diskContent: file.path ? file.text : undefined,
     });
     this.docs.push(doc);
-    await this.library?.put($state.snapshot(doc));
+    await this.persist(doc);
     await this.openDoc(doc.id);
   }
 
@@ -477,12 +491,15 @@ export class Workspace {
 
   private async persist(doc: WaffleDoc): Promise<void> {
     try {
-      await this.library?.put($state.snapshot(doc));
+      if (!this.library) throw new Error('The library is not open');
+      await this.library.put($state.snapshot(doc));
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't save your changes locally");
+      if (!this.storageFailed) toasts.show("Couldn't keep your changes. Save to a file to be safe.", 6000);
+      this.storageFailed = true;
       return;
     }
+    this.storageFailed = false;
     if (this.current === doc) {
       this.saving = false;
       void files.setWindowTitle(`${doc.title} – Waffle`);

@@ -19,7 +19,11 @@
       data-tip-align="above"
       onclick={() => ws.toggleFocus()}>Focus</button
     >
-    <span class={['save', { dirty: ws.dirty }]}>{ws.saveLabel}</span>
+    {#if ws.storageFailed}
+      <button class="save dirty" onclick={() => ws.saveAs()}>Not saved. Save to a file</button>
+    {:else}
+      <span class={['save', { dirty: ws.dirty }]}>{ws.saveLabel}</span>
+    {/if}
   </div>
 </footer>
 
@@ -101,5 +105,10 @@
 
   .save.dirty {
     color: var(--berry);
+  }
+
+  button.save {
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 </style>
