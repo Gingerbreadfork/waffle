@@ -181,7 +181,10 @@ place of Ctrl.
 
 - A new document opens straight into the writing room. An empty one you switch to reading
   offers a button back.
-- The title in the top bar is your first heading, or the first line if there isn't one.
+- The title in the top bar is the `title` in the document's front matter, or else its first
+  heading, or else its first line.
+- Front matter at the top of a file, as Jekyll, Hugo and Obsidian write it, is folded into a
+  small Properties block above the text, and the editor highlights it as YAML.
 - Code blocks show their language in the corner until you hover, when a copy button takes
   its place.
 - Links inside the document scroll smoothly; links to the web open in your browser, not in

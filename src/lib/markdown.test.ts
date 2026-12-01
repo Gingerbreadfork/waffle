@@ -74,3 +74,27 @@ describe('heading ids', () => {
     expect(html).not.toContain('id="title"');
   });
 });
+
+describe('front matter', () => {
+  const src = '---\ntitle: "Field notes"\ntags:\n  - a\n  - b\n---\n# Heading\n\nBody text\n';
+
+  it('renders as folded properties that keep their source lines', () => {
+    const { html } = renderMarkdown(src);
+    expect(html).toMatch(/<details class="front-matter" data-line="0" data-line-end="6"><summary>Properties<\/summary><dl>/);
+    expect(html).toContain('<dt>title</dt><dd>Field notes</dd><dt>tags</dt><dd>a, b</dd>');
+    expect(html).not.toContain('<hr');
+    expect(html).toMatch(/<h1 data-line="6"/);
+  });
+
+  it('gives the title, and stays out of the snippet and word count', () => {
+    expect(deriveTitle(src)).toBe('Field notes');
+    expect(deriveTitle('---\ndate: 2026\n---\n# Heading\n')).toBe('Heading');
+    expect(snippet(src, 'Field notes')).toBe('Body text');
+    expect(docStats(src).words).toBe(3);
+  });
+
+  it('only counts at the very top', () => {
+    const { html } = renderMarkdown('Text\n\n---\na: b\n---\n');
+    expect(html).not.toContain('front-matter');
+  });
+});

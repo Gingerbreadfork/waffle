@@ -429,6 +429,48 @@
 
 /* Find on the page, in the same golds as the editor's search matches */
 
+/* Front matter: the file's properties, folded away above the text */
+
+.paper details.front-matter {
+  margin: 0 0 2rem;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-ui);
+  font-variation-settings: var(--ui-axes);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.paper .front-matter summary {
+  width: fit-content;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: color 0.15s;
+}
+
+.paper .front-matter summary:hover {
+  color: var(--ink-strong);
+}
+
+.paper .front-matter dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1.25rem;
+  margin: 0.7rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 2px solid var(--line-strong);
+}
+
+.paper .front-matter dt {
+  color: var(--ink-soft);
+}
+
+.paper .front-matter dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 ::highlight(find) {
   background-color: color-mix(in oklab, var(--golden) 30%, transparent);
 }

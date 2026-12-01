@@ -34,6 +34,7 @@ const md = new MarkdownIt({
   },
 });
 
+md.use(frontMatter);
 md.use(footnote);
 md.use(taskLists);
 md.use(headingIds);
@@ -58,6 +59,53 @@ md.renderer.rules.code_block = (tokens, idx, options, env, self) => {
   const attrs = token.map ? ` data-line="${token.map[0]}" data-line-end="${token.map[1]}"` : '';
   return html.replace(/^<pre/, `<pre class="code-block"${attrs}`);
 };
+
+// YAML front matter at the very top, as Jekyll, Hugo and Obsidian write it.
+const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/;
+
+export function splitFrontMatter(src: string): { yaml: string | null; body: string } {
+  const match = FRONT_MATTER.exec(src);
+  return match ? { yaml: match[1], body: src.slice(match[0].length) } : { yaml: null, body: src };
+}
+
+// Top-level `key: value` pairs. Nested values and list items are joined onto their key.
+export function frontMatterFields(yaml: string): [string, string][] {
+  const fields: [string, string][] = [];
+  for (const line of yaml.split('\n')) {
+    const pair = /^([^\s:#][^:]*):[ \t]*(.*)$/.exec(line);
+    const value = (pair ? pair[2] : line.replace(/^\s*-?\s*/, '')).trim().replace(/^(["'])(.*)\1$/, '$2');
+    if (pair) fields.push([pair[1].trim(), value]);
+    else if (fields.length && value && !value.startsWith('#')) {
+      const last = fields[fields.length - 1];
+      last[1] = last[1] ? `${last[1]}, ${value}` : value;
+    }
+  }
+  return fields;
+}
+
+function frontMatter(m: MarkdownItInstance) {
+  m.block.ruler.before('hr', 'front_matter', (state, startLine, endLine, silent) => {
+    if (startLine !== 0 || state.bMarks[0] !== 0) return false;
+    const match = FRONT_MATTER.exec(state.src);
+    if (!match) return false;
+    const lines = match[0].replace(/\n$/, '').split('\n').length;
+    if (lines > endLine) return false;
+    if (silent) return true;
+    const token = state.push('front_matter', '', 0);
+    token.content = match[1];
+    token.block = true;
+    token.map = [0, lines];
+    state.line = lines;
+    return true;
+  });
+  m.renderer.rules.front_matter = (tokens, idx, _options, _env, self) => {
+    const token = tokens[idx];
+    const rows = frontMatterFields(token.content)
+      .map(([key, value]) => `<dt>${m.utils.escapeHtml(key)}</dt><dd>${m.utils.escapeHtml(value)}</dd>`)
+      .join('');
+    return `<details class="front-matter"${self.renderAttrs(token)}><summary>Properties</summary><dl>${rows}</dl></details>\n`;
+  };
+}
 
 function sourceLines(m: MarkdownItInstance) {
   m.core.ruler.push('source_lines', (state: StateCore) => {
@@ -222,8 +270,8 @@ function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): s
 }
 
 export function docStats(src: string): { words: number; minutes: number } {
-  const text = src
-    .replace(/(`{3,}|~{3,})[\s\S]*?\1/g, ' ')
+  const text = splitFrontMatter(src)
+    .body.replace(/(`{3,}|~{3,})[\s\S]*?\1/g, ' ')
     .replace(/`[^`]*`/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -247,7 +295,10 @@ function* lines(src: string): Generator<string> {
   }
 }
 
-export function deriveTitle(src: string): string {
+export function deriveTitle(text: string): string {
+  const { yaml, body: src } = splitFrontMatter(text);
+  const field = yaml && frontMatterFields(yaml).find(([key]) => key.toLowerCase() === 'title');
+  if (field?.[1]) return cleanInline(field[1]);
   const h = /^[ \t]{0,3}#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(src);
   if (h) return cleanInline(h[1]);
   for (const line of lines(src)) {
@@ -260,7 +311,7 @@ export function deriveTitle(src: string): string {
 }
 
 export function snippet(src: string, title: string): string {
-  for (const line of lines(src)) {
+  for (const line of lines(splitFrontMatter(src).body)) {
     const s = line.trim();
     if (!s || /^(#{1,6}(\s|$)|```|~~~|---|\*\*\*|___|<|\|)/.test(s)) continue;
     const t = cleanInline(s.replace(/^[-*+]\s+(\[[ xX]\]\s+)?|^\d+[.)]\s+|^>\s*/, ''));

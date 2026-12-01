@@ -14,6 +14,7 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches, openSearchPanel, closeSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { yamlFrontmatter } from '@codemirror/lang-yaml';
 import { languages } from '@codemirror/language-data';
 import { syntaxHighlighting, HighlightStyle, bracketMatching, indentUnit } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
@@ -278,7 +279,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): { api
     EditorState.tabSize.of(2),
     EditorView.lineWrapping,
     placeholder('Start writing'),
-    markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: true }),
+    yamlFrontmatter({ content: markdown({ base: markdownLanguage, codeLanguages: languages, addKeymap: true }) }),
     syntaxHighlighting(waffleHighlight),
     waffleTheme,
     focusModeField,
