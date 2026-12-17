@@ -56,6 +56,14 @@
     <display_length compare="ge">520</display_length>
   </requires>
   <releases>
+    <release version="0.3.0" date="2026-12-17">
+      <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.3.0</url>
+      <description>
+        <p>A redesign of everything around the page. The top bar is quieter and slides away while you read, text size, page width and theme live under an Aa button, the menu keeps only actions on the open document, and Ctrl+/ lists every shortcut.</p>
+        <p>Both rooms now share one find bar, with replace, match case and whole word. The writing room draws Markdown marks in grey and hangs heading marks in the margin, and focus mode fades the bars while you type. Deleting a document happens at once and can be undone, and the documents drawer is grouped by date and works from the keyboard.</p>
+        <p>Fixed: headings now scale with the text size, the contents list shows at the default window size, wide tables and code run into the margin, tooltips stay inside the window, and printing covers every page.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-02">
       <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.2.0</url>
       <description>
