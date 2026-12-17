@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeText, encodeText, fileNameFor, NotTextError, resolveLocal } from './files';
+import { decodeText, encodeText, fileNameFor, NotTextError, resolveLocal, shortDir } from './files';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -49,6 +49,18 @@ describe('resolveLocal', () => {
   it('handles Windows paths', () => {
     expect(resolveLocal('C:%5CUsers%5Cme%5Ca.png', 'C:\\Users\\me\\doc.md')).toEqual({ path: 'C:/Users/me/a.png', fragment: '' });
     expect(resolveLocal('pics/a.png', 'C:\\Users\\me\\doc.md')).toEqual({ path: 'C:/Users/me/pics/a.png', fragment: '' });
+  });
+});
+
+describe('shortDir', () => {
+  it('keeps a short folder whole', () => {
+    expect(shortDir('/home/me/a.md')).toBe('/home/me');
+    expect(shortDir('/a.md')).toBe('/');
+  });
+
+  it('cuts a long folder to its last two parts', () => {
+    expect(shortDir('/home/me/Documents/notes/a.md')).toBe('…/Documents/notes');
+    expect(shortDir('C:\\Users\\me\\Docs\\a.md')).toBe('…\\me\\Docs');
   });
 });
 

@@ -171,7 +171,9 @@ function taskLists(m: MarkdownItInstance) {
       const checked = match[1] !== ' ';
       first.content = first.content.slice(match[0].length);
       const box = new state.Token('html_inline', '', 0);
-      box.content = `<input type="checkbox" class="task-check"${checked ? ' checked' : ''}>`;
+      // Named after its item, as the box sits outside the text it belongs to.
+      const label = m.utils.escapeHtml(inlineText(t) || 'Task');
+      box.content = `<input type="checkbox" class="task-check" aria-label="${label}"${checked ? ' checked' : ''}>`;
       t.children!.unshift(box);
       tokens[i - 2].attrJoin('class', checked ? 'task done' : 'task');
     }
@@ -308,6 +310,14 @@ function finishHtml(body: HTMLElement, { resolveImage, bare }: RenderOptions): s
     }
   }
   return body.innerHTML;
+}
+
+// The headings listed beside the page. A lone title at the top is left out and
+// the rest move up a level, as the page already shows it.
+export function contentsEntries(toc: TocEntry[], depth = 3): TocEntry[] {
+  const titled = toc[0]?.level === 1 && toc.every((entry, i) => i === 0 || entry.level > 1);
+  const entries = titled ? toc.slice(1).map((entry) => ({ ...entry, level: entry.level - 1 })) : toc;
+  return entries.filter((entry) => entry.level <= depth);
 }
 
 // The document's headings, without rendering it.

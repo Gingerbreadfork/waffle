@@ -3,7 +3,54 @@
 }
 
 .cm-editor .cm-line.cm-dim {
-  opacity: 0.32;
+  opacity: 0.45;
+}
+
+/* Heading marks hang in the left margin when it is wide enough to hold the longest of them.
+   --hang-room is the space to spare; below zero the marks stay in the line. */
+
+.cm-editor .cm-content {
+  --hang-room: calc((100cqw - var(--measure) - 3rem) / 2 + 1.5rem - 4.5rem * var(--text-scale) - 6px);
+}
+
+.cm-editor .cm-hang {
+  margin-left: calc(-1 * clamp(0px, var(--hang-room) * 9999, var(--hang) * 1ch));
+}
+
+/* The selection is drawn from the edge of the padding, so a selected mark is tinted
+   only where it hangs beyond that, and only while it hangs. */
+.cm-editor .cm-hang-selected {
+  padding-block: calc((1lh - 1.2em) / 2);
+  background: linear-gradient(to left, transparent 1.5rem, color-mix(in oklab, var(--golden) 30%, transparent) 1.5rem) no-repeat;
+  background-size: clamp(0px, var(--hang-room) * 9999, 100%) 100%;
+}
+
+.cm-editor .cm-tick,
+.cm-editor .cm-tick span {
+  color: var(--toasted);
+  font-weight: 600;
+}
+
+/* Find: the current match is solid, the others a light tint */
+
+.cm-editor .cm-find-match {
+  background: color-mix(in oklab, var(--golden) 28%, transparent);
+  border-radius: 3px;
+}
+
+.cm-editor .cm-find-current,
+.cm-editor .cm-find-current span {
+  background: var(--golden);
+  color: #2b1a0d;
+  border-radius: 3px;
+}
+
+.cm-editor .cm-find-current span {
+  background: none;
+}
+
+.cm-editor.cm-finding .cm-selectionMatch {
+  background: none;
 }
 
 @media (max-width: 640px) {

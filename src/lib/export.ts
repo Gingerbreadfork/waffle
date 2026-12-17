@@ -33,7 +33,9 @@ ${await fontFaces()}
 ${tokens}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); }
-main.paper { max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem 8rem; }
+main.paper { max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem 8rem; --bleed: max(0px, (100vw - 42rem) / 2 - 0.5rem); }
+.paper .table-wrap { width: min-content; min-width: 100%; max-width: calc(100% + var(--bleed)); }
+@media print { main.paper { --bleed: 0px; } }
 @media (prefers-color-scheme: dark) { .diagram-svg svg { background: #f7f4ee; border-radius: 10px; padding: 0.75rem; } }
 ${reader}
 ${hljs}

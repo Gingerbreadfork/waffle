@@ -11,10 +11,19 @@
   --toasted: #8d6a2c;
   --ink: #2f2923;
   --ink-strong: #1b1714;
-  --ink-soft: #7a7066;
+  --ink-soft: #6b6258;
   --berry: #b5484f;
   --blueberry: #3e55a2;
   --shadow: 50 40 30;
+
+  /* Borders of checkboxes, switches and inputs */
+  --line-control: #8f8577;
+  /* Thin marks that show where you are */
+  --here: var(--toasted);
+  --ring: var(--ink-strong);
+  --hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  /* Surface of the chosen segment and of a switch knob */
+  --thumb: #fffdf9;
 
   --font-read: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-ui: 'Recursive Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -22,6 +31,11 @@
   --ui-axes: 'MONO' 0, 'CASL' 0.1, 'CRSV' 0.5;
   --mono-axes: 'MONO' 1, 'CASL' 0, 'CRSV' 0.5;
   --display-axes: 'SOFT' 100, 'WONK' 1;
+
+  /* The only text sizes the chrome uses */
+  --ui-sm: 0.75rem;
+  --ui-md: 0.8125rem;
+  --ui-lg: 0.875rem;
 
   --measure: 42rem;
   --bar-h: 52px;
@@ -50,10 +64,13 @@
   --toasted: #b99a62;
   --ink: #cdc6bb;
   --ink-strong: #e6e0d6;
-  --ink-soft: #8f877c;
+  --ink-soft: #9c9489;
   --berry: #d1777d;
   --blueberry: #9aa8e4;
   --shadow: 0 0 0;
+  --line-control: #787168;
+  --here: var(--golden);
+  --thumb: #46413b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -68,9 +85,12 @@
     --toasted: #b99a62;
     --ink: #cdc6bb;
     --ink-strong: #e6e0d6;
-    --ink-soft: #8f877c;
+    --ink-soft: #9c9489;
     --berry: #d1777d;
     --blueberry: #9aa8e4;
     --shadow: 0 0 0;
+    --line-control: #787168;
+    --here: var(--golden);
+    --thumb: #46413b;
   }
 }

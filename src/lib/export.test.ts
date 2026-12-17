@@ -13,5 +13,6 @@ describe('exportPage', () => {
     expect(page).toMatch(/<input[^>]*disabled/);
     expect(page).not.toContain('data-line');
     expect(page).not.toContain('code-copy"');
+    expect(page).toContain('--bleed:');
   });
 });

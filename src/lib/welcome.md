@@ -6,7 +6,9 @@ You're in the reading room now. Press **Ctrl+E** (⌘E on a Mac) to step into th
 
 ## Reading
 
-The reading room is set in Fraunces, a warm serif that holds up at every size. The column is a comfortable width, the line height is generous, and nothing competes with the words. On a wide screen a table of contents sits to the left and follows you as you scroll. Click Contents to fold it away, and pick a narrower or wider page from the menu at the top right.
+The reading room is set in Fraunces, a warm serif that holds up at every size. The column is a comfortable width, the line height is generous, and nothing competes with the words. When there's room, a table of contents sits to the left and follows you as you scroll. Click Contents to fold it away. Click the title in the top bar to jump to any heading.
+
+The top bar slips away as you read down the page and comes back when you scroll up. Its **Aa** button holds the text size, the page width and the theme.
 
 > A good reading view has one job: get out of the way.
 
@@ -48,26 +50,30 @@ Inline code like `Ctrl+S` gets a quiet pill. Hover a code block for a copy butto
 | --- | --- |
 | Ctrl+E | Switch between reading and writing |
 | Esc | Back to reading |
-| Ctrl+S | Save to a file |
+| Ctrl+Shift+O | Go to a heading |
+| Ctrl+S | Save as a file |
 | Ctrl+O | Open a Markdown file |
 | Ctrl+\ | Show your documents |
 | Ctrl+B, Ctrl+I, Ctrl+K | Bold, italic, link while writing |
 | Ctrl+F | Find on the page, or find and replace while writing |
+| Ctrl+/ | Show every shortcut |
+
+The ⋮ button at the top right has the full list. On a Mac, use ⌘ in place of Ctrl.
 
 ---
 
 ## Writing
 
-The writing room is plain text with just enough styling to keep you oriented. Headings grow, emphasis shows, and the Markdown punctuation turns golden so it stays legible without shouting.
+The writing room is plain text with just enough styling to keep you oriented. Headings grow, emphasis shows, and the Markdown punctuation steps back so the words stay in front.
 
 When you switch rooms, Waffle keeps your place. Whatever was at the top of your screen stays at the top, and when you come back to reading, the paragraph you were working on glows for a moment so you can find it.
 
-Turn on **Focus** from the bottom bar to dim everything except the paragraph you're in.
+Turn on **Focus** from the bottom bar to dim everything except the paragraph you're in. The bars fade while you type.
 
 ## Your documents
 
-Everything you write is saved in this browser as you type. Open the list with the button in the top left, or press Ctrl+\\.
+Everything you write is kept in Waffle as you type. Open the list with the button in the top left, or press Ctrl+\\.
 
-To keep a document outside the browser, save it to a file with Ctrl+S. Waffle remembers the file, so later saves go straight back to it. You can also drop a Markdown file anywhere on this window to open it.
+To keep a document outside Waffle, save it as a file with Ctrl+S. Waffle remembers the file, so later saves go straight back to it. You can also drop a Markdown file anywhere on this window to open it.
 
 [^1]: Footnotes gather at the end of the document, like this one.

@@ -7,6 +7,7 @@
   import Shelf from './components/Shelf.svelte';
   import Toasts from './components/Toasts.svelte';
   import Outline from './components/Outline.svelte';
+  import Shortcuts from './components/Shortcuts.svelte';
 
   const ws = new Workspace();
   setWorkspace(ws);
@@ -24,6 +25,13 @@
     if (!ws.native && !event.relatedTarget) ws.dropping = false;
   }
 
+  // Taken before the editor sees it, which would comment the line out.
+  function onkeydowncapture(event: KeyboardEvent) {
+    if (event.key !== '/' || !(ws.isMac ? event.metaKey : event.ctrlKey)) return;
+    ws.handleKey(event);
+    event.stopPropagation();
+  }
+
   async function ondrop(event: DragEvent) {
     if (ws.native) return;
     event.preventDefault();
@@ -33,9 +41,9 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => ws.handleKey(e)} {ondragover} {ondragleave} {ondrop} />
+<svelte:window onkeydown={(e) => ws.handleKey(e)} {onkeydowncapture} {ondragover} {ondragleave} {ondrop} />
 
-<div class={['app', { ready: ws.ready }]} data-mode={ws.mode} style:--measure={ws.measureRem ? `${ws.measureRem}rem` : '100vw'}>
+<div class={['app', { ready: ws.ready }]} data-mode={ws.mode} style:--measure={`${ws.measureRem}rem`}>
   <TopBar />
   <main class="stage">
     <Reader />
@@ -45,6 +53,9 @@
   <Shelf />
   {#if ws.outlineOpen}
     <Outline />
+  {/if}
+  {#if ws.shortcutsOpen}
+    <Shortcuts />
   {/if}
   <Toasts />
   {#if ws.dropping}
@@ -58,7 +69,7 @@
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: clip;
     opacity: 0;
     transition: opacity 0.35s var(--ease-out);
   }
@@ -71,6 +82,7 @@
     position: relative;
     flex: 1;
     min-height: 0;
+    overflow: clip;
   }
 
   .drop-hint {
@@ -84,13 +96,12 @@
   }
 
   .drop-hint span {
-    font-family: var(--font-read);
-    font-variation-settings: var(--display-axes);
-    font-size: 2rem;
+    font-size: var(--ui-lg);
     font-weight: 600;
     color: var(--ink-strong);
-    padding: 1.5rem 2.5rem;
-    border: 2px dashed var(--golden);
+    padding: 1.25rem 2rem;
+    background: var(--bg-raised);
+    border: 2px dashed var(--line-control);
     border-radius: var(--r-lg);
   }
 </style>

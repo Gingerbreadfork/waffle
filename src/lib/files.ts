@@ -58,6 +58,15 @@ export function dirName(path: string): string {
   return path.replace(/[\\/][^\\/]*$/, '') || '/';
 }
 
+// The folder a file is in, cut to its last two parts so it fits beside the name.
+export function shortDir(path: string): string {
+  const dir = dirName(path);
+  const parts = dir.split(/[\\/]/).filter(Boolean);
+  if (parts.length <= 2) return dir;
+  const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
+  return '…' + sep + parts.slice(-2).join(sep);
+}
+
 export function joinPath(dir: string, name: string): string {
   const sep = dir.includes('\\') && !dir.includes('/') ? '\\' : '/';
   return dir.replace(/[\\/]$/, '') + sep + name;

@@ -59,10 +59,15 @@ export async function drawDiagrams(root: ParentNode, theme: 'light' | 'dark' | '
       const { svg } = await mermaid.render(`diagram-${++count}`, source);
       target.innerHTML = svg;
       block.classList.remove('diagram-error');
+      // The drawn width, which lets a wide diagram take more room than the column.
+      const width = Number(target.querySelector('svg')?.getAttribute('viewBox')?.trim().split(/[\s,]+/)[2]);
+      if (width > 0) block.style.setProperty('--diagram-width', `${Math.ceil(width)}px`);
+      else block.style.removeProperty('--diagram-width');
     } catch (err) {
       console.warn(err);
       target.textContent = "Couldn't draw this diagram";
       block.classList.add('diagram-error');
+      block.style.removeProperty('--diagram-width');
     }
     block.dataset.drawn = theme;
   }

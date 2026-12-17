@@ -1,5 +1,15 @@
-// Find in the reading room. Matches are DOM ranges over the rendered page,
-// painted with the CSS highlight API so the page itself is never changed.
+// Find in both rooms. Matching works on plain text; the reading room then turns matches into
+// DOM ranges, painted with the CSS highlight API so the page itself is never changed.
+
+export interface FindOptions {
+  matchCase?: boolean;
+  wholeWord?: boolean;
+}
+
+export interface Match {
+  from: number;
+  to: number;
+}
 
 const BLOCKS = new Set([
   'ARTICLE', 'BLOCKQUOTE', 'DD', 'DETAILS', 'DIV', 'DL', 'DT', 'FIGCAPTION', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5',
@@ -9,9 +19,55 @@ const BLOCKS = new Set([
 // Controls, a diagram's hidden source and the MathML copy of each formula.
 const SKIP = '.code-copy, .code-lang, .diagram-source, .katex-mathml';
 
+// Spaces in the query match any spacing, including one line break, so a phrase wrapped in the source is found.
+const GAP = '(?:[^\\S\\n]+|[^\\S\\n]*\\n[^\\S\\n]*)';
+
+const WORD = /[\p{L}\p{N}_]/u;
+
 // Quotes and dashes are typographic only on the page, so plain ones typed in the box still match.
 function fold(text: string): string {
   return text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
+}
+
+// True when neither end of the match continues into a longer word.
+function standsAlone(text: string, from: number, to: number): boolean {
+  const joinsBefore = from > 0 && WORD.test(text[from]) && WORD.test(text[from - 1]);
+  const joinsAfter = to < text.length && WORD.test(text[to - 1]) && WORD.test(text[to]);
+  return !joinsBefore && !joinsAfter;
+}
+
+export function findMatches(text: string, query: string, options: FindOptions = {}): Match[] {
+  const words = fold(query).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const source = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(GAP);
+  const pattern = new RegExp(source, options.matchCase ? 'gu' : 'giu');
+
+  const folded = fold(text);
+  const matches: Match[] = [];
+  for (let found = pattern.exec(folded); found; found = pattern.exec(folded)) {
+    const from = found.index;
+    const to = from + found[0].length;
+    if (options.wholeWord && !standsAlone(folded, from, to)) {
+      // A whole word may still start inside the text just passed over.
+      pattern.lastIndex = from + (folded.codePointAt(from)! > 0xffff ? 2 : 1);
+      continue;
+    }
+    matches.push({ from, to });
+  }
+  return matches;
+}
+
+// The first match starting at or after `pos`, wrapping to the first. -1 when there are none.
+export function matchFrom(matches: Match[], pos: number): number {
+  let lo = 0;
+  let hi = matches.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (matches[mid].from >= pos) hi = mid;
+    else lo = mid + 1;
+  }
+  if (lo < matches.length) return lo;
+  return matches.length ? 0 : -1;
 }
 
 function blockOf(el: Element, root: Element): Element {
@@ -32,11 +88,8 @@ function locate(starts: number[], pos: number): number {
   return lo;
 }
 
-export function findRanges(root: Element, query: string): Range[] {
-  const words = fold(query).trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  // Any run of spaces in the query matches any whitespace, so a phrase broken across source lines is found.
-  const pattern = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'giu');
+export function findRanges(root: Element, query: string, options: FindOptions = {}): Range[] {
+  if (!query.trim()) return [];
 
   const nodes: Text[] = [];
   const starts: number[] = [];
@@ -57,18 +110,14 @@ export function findRanges(root: Element, query: string): Range[] {
     text += (node as Text).data;
   }
 
-  const ranges: Range[] = [];
-  for (const match of fold(text).matchAll(pattern)) {
-    const start = match.index;
-    const end = start + match[0].length;
-    const first = locate(starts, start);
-    const last = locate(starts, end - 1);
+  return findMatches(text, query, options).map(({ from, to }) => {
+    const first = locate(starts, from);
+    const last = locate(starts, to - 1);
     const range = document.createRange();
-    range.setStart(nodes[first], start - starts[first]);
-    range.setEnd(nodes[last], end - starts[last]);
-    ranges.push(range);
-  }
-  return ranges;
+    range.setStart(nodes[first], from - starts[first]);
+    range.setEnd(nodes[last], to - starts[last]);
+    return range;
+  });
 }
 
 // The first range that ends below `y`, or the first range if none does.

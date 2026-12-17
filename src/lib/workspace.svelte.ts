@@ -45,14 +45,13 @@ export const BAR_INSET = parseFloat(getComputedStyle(document.documentElement).g
 const UPDATE_DELAY = 10_000;
 const UPDATE_INTERVAL = 6 * 60 * 60 * 1000;
 
-export type PageWidth = 'narrow' | 'medium' | 'wide' | 'full';
+export type PageWidth = 'narrow' | 'medium' | 'wide';
 
-// Widths of the text column in rem, shared by both rooms. Full fills the window.
-export const PAGE_WIDTHS: { id: PageWidth; label: string; rem: number | null }[] = [
+// Widths of the text column in rem, shared by both rooms.
+export const PAGE_WIDTHS: { id: PageWidth; label: string; rem: number }[] = [
   { id: 'narrow', label: 'Narrow', rem: 36 },
   { id: 'medium', label: 'Medium', rem: 42 },
   { id: 'wide', label: 'Wide', rem: 52 },
-  { id: 'full', label: 'Full', rem: null },
 ];
 
 // Steps for the size of the text in both rooms, as a factor of the designed size.
@@ -70,11 +69,16 @@ export class Workspace {
   pageWidth = $state<PageWidth>('medium');
   textScale = $state(1);
   showContents = $state(true);
-  contentsEnabled = $state(true);
   shelfOpen = $state(false);
   menuOpen = $state(false);
   findOpen = $state(false);
   outlineOpen = $state(false);
+  settingsOpen = $state(false);
+  shortcutsOpen = $state(false);
+  // The reading room slides its bar away while the page scrolls down.
+  barHidden = $state(false);
+  // Focus mode fades the bar and the strip while typing.
+  chromeQuiet = $state(false);
   dropping = $state(false);
   dropLabel = $state('Drop to open');
   saving = $state(false);
@@ -82,6 +86,8 @@ export class Workspace {
   storageFailed = $state(false);
   ready = $state(false);
   stats = $state({ words: 0, minutes: 0 });
+  // Words in the editor's selection, or 0 when nothing is selected.
+  selectedWords = $state(0);
   readSource = $state('');
   progress = $state(0);
   updateVersion = $state<string | null>(null);
@@ -91,18 +97,15 @@ export class Workspace {
   missingFiles = new SvelteSet<string>();
 
   // The column grows with the text so a line keeps about the same number of characters.
-  measureRem = $derived.by(() => {
-    const rem = PAGE_WIDTHS.find((w) => w.id === this.pageWidth)?.rem;
-    return rem ? rem * this.textScale : null;
-  });
+  measureRem = $derived((PAGE_WIDTHS.find((w) => w.id === this.pageWidth)?.rem ?? 42) * this.textScale);
   sortedDocs = $derived([...this.docs].sort((a, b) => b.updatedAt - a.updatedAt));
   dirty = $derived(!!this.current?.path && this.current.content !== this.current.diskContent);
   saveLabel = $derived.by(() => {
     const doc = this.current;
     if (!doc) return '';
     if (this.storageFailed) return 'Not saved';
-    if (doc.path) return this.dirty ? `Unsaved changes in ${doc.fileName}` : `Saved to ${doc.fileName}`;
-    return this.saving ? 'Saving' : 'Saved';
+    if (doc.path) return this.dirty ? `Edited, ${this.isMac ? '⌘S' : 'Ctrl+S'} to save` : `Saved to ${doc.fileName}`;
+    return this.saving ? 'Saving to Waffle…' : 'Kept in Waffle';
   });
 
   readonly isMac = /Mac|iPhone|iPad/i.test(navigator.userAgentData?.platform ?? navigator.userAgent);
@@ -130,13 +133,14 @@ export class Workspace {
     });
     this.focus = settings.get('focus', false);
     this.spellcheck = settings.get('spellcheck', true);
-    const width = settings.get<string>('pageWidth', 'medium');
+    // The full-window width was retired; it maps to the widest column.
+    const width = settings.get<string>('pageWidth', 'medium').replace('full', 'wide');
     if (PAGE_WIDTHS.some((w) => w.id === width)) this.pageWidth = width as PageWidth;
     const scale = settings.get('textScale', 1);
     if (TEXT_SCALES.includes(scale)) this.applyTextScale(scale);
     this.recentFiles = settings.get<string[]>('recentFiles', []);
-    this.showContents = settings.get('contents', true);
-    this.contentsEnabled = settings.get('contentsEnabled', true);
+    // Contents once had a second switch; having turned that off now means folded.
+    this.showContents = settings.get('contents', true) && settings.get('contentsEnabled', true);
 
     try {
       this.library = await openLibrary();
@@ -144,9 +148,9 @@ export class Workspace {
       let docs = listing.docs;
       if (listing.damaged.length) {
         const which = listing.damaged.length === 1 ? 'A document' : `${listing.damaged.length} documents`;
-        toasts.show(`${which} couldn't be read and ${listing.damaged.length === 1 ? 'was' : 'were'} set aside in ${listing.damagedDir}`, 10000);
+        toasts.error(`${which} couldn't be read and ${listing.damaged.length === 1 ? 'was' : 'were'} set aside in ${listing.damagedDir}`);
       }
-      // Empty documents left from earlier sessions, except the one that was open.
+      // Empty notes left from earlier sessions, except the one that was open.
       const lastId = settings.get<string | null>('lastDoc', null);
       for (const doc of docs.filter((d) => this.isBlank(d) && d.id !== lastId)) void this.library.remove(doc.id);
       docs = docs.filter((d) => !this.isBlank(d) || d.id === lastId);
@@ -164,7 +168,7 @@ export class Workspace {
       }
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't load your documents. Changes won't be kept until you save to a file.", 8000);
+      toasts.error("Couldn't load your documents. Changes won't be kept until you save them to a file.");
       if (!this.library) this.storageFailed = true;
       if (!this.current) await this.newDoc();
     } finally {
@@ -225,7 +229,7 @@ export class Workspace {
   // Updates
 
   // Looks for a newer release now and every few hours, downloads it quietly,
-  // and then offers a restart from the menu.
+  // and then offers a restart.
   private async watchForUpdates(): Promise<void> {
     try {
       this.update = await fetchUpdate();
@@ -237,7 +241,7 @@ export class Workspace {
       return;
     }
     this.updateVersion = this.update.version;
-    toasts.show(`Waffle ${this.update.version} is ready. Restart from the menu to update.`, 5000);
+    toasts.show(`Waffle ${this.update.version} is ready`, { action: { label: 'Restart', run: () => void this.installUpdate() } });
   }
 
   async installUpdate(): Promise<void> {
@@ -247,7 +251,7 @@ export class Workspace {
       await applyUpdate(this.update);
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't install the update", 4000);
+      toasts.error("Couldn't install the update");
     }
   }
 
@@ -259,7 +263,8 @@ export class Workspace {
     return { id: crypto.randomUUID(), title, snippet: snippet(content, title), content, createdAt: now, updatedAt: now, ...extra };
   }
 
-  async openDoc(id: string, opts: { mode?: Mode } = {}): Promise<void> {
+  // `keepShelf` leaves the documents drawer as it is, and the focus with it.
+  async openDoc(id: string, opts: { mode?: Mode; keepShelf?: boolean } = {}): Promise<void> {
     const doc = this.docs.find((d) => d.id === id);
     if (!doc) return;
     this.syncEditor();
@@ -286,18 +291,16 @@ export class Workspace {
     this.editor?.setContent(doc.content, doc.cursor);
     // Moving between documents keeps the room you were in; an empty one opens for writing.
     this.mode = opts.mode ?? (!doc.content.trim() ? 'write' : previous ? this.mode : 'read');
-    this.shelfOpen = false;
+    if (!opts.keepShelf) this.shelfOpen = false;
     settings.set('lastDoc', id);
     void files.setWindowTitle(`${doc.title} – Waffle`);
     void this.watchCurrent();
 
     await tick();
-    if (this.mode === 'read') {
-      this.reader?.setScrollTop(doc.readTop ?? 0);
-      this.reader?.focus();
-    } else {
-      this.editor?.focus();
-    }
+    if (this.mode === 'read') this.reader?.setScrollTop(doc.readTop ?? 0);
+    if (this.shelfOpen) return;
+    if (this.mode === 'read') this.reader?.focus();
+    else this.editor?.focus();
   }
 
   // Returns true when the document took new text from its file.
@@ -377,12 +380,12 @@ export class Workspace {
     doc.snippet = snippet(text, doc.title);
   }
 
-  // A document with no file and nothing written in it.
+  // A note with nothing written in it.
   private isBlank(doc: WaffleDoc): boolean {
     return !doc.path && !doc.content.trim();
   }
 
-  // Drops a document without asking, for blank ones left behind.
+  // Drops a blank note that was left behind, without a word.
   private async discard(doc: WaffleDoc): Promise<void> {
     if (this.pendingPersist === doc) {
       clearTimeout(this.persistTimer);
@@ -410,7 +413,7 @@ export class Workspace {
       picked = await files.pickFiles();
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't show the open dialog");
+      toasts.error("Couldn't show the open dialog");
       return;
     }
     for (const item of picked) {
@@ -431,7 +434,7 @@ export class Workspace {
     } catch (err) {
       console.error(err);
       const name = files.baseName(path);
-      toasts.show(err instanceof files.NotTextError ? `${name} ${err.message}` : `Couldn't open ${name}`);
+      toasts.error(err instanceof files.NotTextError ? `${name} ${err.message}` : `Couldn't open ${name}`);
     }
   }
 
@@ -444,7 +447,7 @@ export class Workspace {
       await this.adoptFile({ name: file.name, ...files.decodeText(new Uint8Array(await file.arrayBuffer())) });
     } catch (err) {
       console.error(err);
-      toasts.show(err instanceof files.NotTextError ? `${file.name} ${err.message}` : `Couldn't open ${file.name}`);
+      toasts.error(err instanceof files.NotTextError ? `${file.name} ${err.message}` : `Couldn't open ${file.name}`);
     }
   }
 
@@ -465,7 +468,7 @@ export class Workspace {
       await files.revealFile(path);
     } catch (err) {
       console.error(err);
-      toasts.show(`Couldn't show ${files.baseName(path)}`);
+      toasts.error(`Couldn't show ${files.baseName(path)} in its folder`);
     }
   }
 
@@ -499,7 +502,7 @@ export class Workspace {
     if (await this.mayOverwrite(doc, doc.path)) await this.writeDoc(doc, doc.path);
   }
 
-  // File-backed documents whose text differs from what is on disk.
+  // Files whose text here differs from what is on disk.
   unsavedFiles(): WaffleDoc[] {
     return this.docs.filter((d) => this.isUnsaved(d));
   }
@@ -539,6 +542,9 @@ export class Workspace {
     });
   }
 
+  // Offered when something only works for a file.
+  private readonly saveAsAction = { label: 'Save as a file…', run: () => void this.saveAs() };
+
   async saveAs(): Promise<void> {
     this.syncEditor();
     const doc = this.current;
@@ -554,11 +560,11 @@ export class Workspace {
       path = await files.saveFileDialog(name, 'md');
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't open the save dialog");
+      toasts.error("Couldn't open the save dialog");
       return;
     }
     if (!path || !(await this.writeDoc(doc, path))) return;
-    // The file now holds this document, so another entry for it becomes a plain document.
+    // The file now holds this document, so another entry for it becomes a note.
     for (const other of this.docs) {
       if (other === doc || other.path !== path) continue;
       other.path = other.fileName = other.diskContent = undefined;
@@ -575,7 +581,7 @@ export class Workspace {
       await files.writeFile(path, files.encodeText(text, doc.eol, doc.bom));
     } catch (err) {
       console.error(err);
-      toasts.show(`Couldn't save ${name}`);
+      toasts.error(`Couldn't save ${name}`);
       return false;
     }
     doc.path = path;
@@ -588,10 +594,16 @@ export class Workspace {
     return true;
   }
 
+  // Deletes a note, or takes a file off the list, at once. The toast offers to undo it.
   async deleteDoc(id: string): Promise<void> {
-    const index = this.docs.findIndex((d) => d.id === id);
-    if (index < 0) return;
+    const doc = this.docs.find((d) => d.id === id);
+    if (!doc) return;
     this.syncEditor();
+    const openIn = this.current === doc ? this.mode : null;
+    if (openIn) {
+      doc.readTop = this.reader?.getScrollTop() ?? doc.readTop;
+      doc.cursor = this.editor?.cursor() ?? doc.cursor;
+    }
     if (this.pendingPersist?.id === id) {
       clearTimeout(this.persistTimer);
       this.pendingPersist = null;
@@ -600,16 +612,30 @@ export class Workspace {
       await this.library?.remove(id);
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't delete that document");
+      toasts.error(doc.path ? `Couldn't remove ${doc.fileName} from the list` : "Couldn't delete that note");
       return;
     }
-    this.docs.splice(index, 1);
-    if (this.current?.id === id) {
+    const index = this.docs.indexOf(doc);
+    if (index >= 0) this.docs.splice(index, 1);
+    if (this.current === doc) {
       this.current = null;
-      if (this.docs.length) await this.openDoc(this.sortedDocs[0].id);
+      if (this.docs.length) await this.openDoc(this.sortedDocs[0].id, { keepShelf: true });
       else await this.newDoc();
     }
-    toasts.show('Deleted');
+    const text = doc.path ? `Removed ${doc.fileName} from the list. The file was not touched.` : 'Note deleted';
+    toasts.show(text, { action: { label: 'Undo', run: () => void this.restoreDoc(doc, openIn) } });
+  }
+
+  // Puts back a document that was removed, as it was, and reopens it if it was the open one.
+  private async restoreDoc(doc: WaffleDoc, openIn: Mode | null): Promise<void> {
+    if (this.docs.some((d) => d.id === doc.id)) return;
+    // A file opened again since then already has its entry.
+    const again = doc.path ? this.docs.find((d) => d.path === doc.path) : undefined;
+    if (!again) {
+      this.docs.push(doc);
+      await this.persist(doc);
+    }
+    if (openIn) await this.openDoc((again ?? doc).id, { mode: openIn, keepShelf: true });
   }
 
   async exportHtml(): Promise<void> {
@@ -634,7 +660,7 @@ export class Workspace {
         toasts.show(`Exported ${files.baseName(path)}`);
       } catch (err) {
         console.error(err);
-        toasts.show("Couldn't export");
+        toasts.error(`Couldn't export ${files.baseName(path)}`);
       }
     } else {
       files.downloadText(name, out, 'text/html');
@@ -645,8 +671,12 @@ export class Workspace {
   async addImages(images: { name: string; source: Uint8Array | string }[], at?: { x: number; y: number }): Promise<void> {
     const doc = this.current;
     if (!images.length || !doc) return;
-    if (!this.native || !doc.path) {
-      toasts.show('Save this document to a file first, so its images have a folder to go in', 5000);
+    if (!this.native) {
+      toasts.show('Images can be added in the desktop app');
+      return;
+    }
+    if (!doc.path) {
+      toasts.show('Save this note as a file first, so its images have a folder to go in', { action: this.saveAsAction });
       return;
     }
     const folder = files.joinPath(files.dirName(doc.path), 'assets');
@@ -658,7 +688,7 @@ export class Workspace {
         links.push(`![${alt}](assets/${encodeURIComponent(name)})`);
       } catch (err) {
         console.error(err);
-        toasts.show(`Couldn't add ${image.name}`);
+        toasts.error(`Couldn't add ${image.name}`);
       }
     }
     if (links.length) this.editor?.insertText(links.join('\n\n'), at);
@@ -683,7 +713,8 @@ export class Workspace {
     const doc = this.current;
     const target = this.native ? files.resolveLocal(href, doc?.path) : null;
     if (!target) {
-      toasts.show(doc?.path || !this.native ? "Can't follow that link" : 'Links to other files work once this document is saved to a file');
+      if (doc?.path || !this.native) toasts.error("Can't follow that link");
+      else toasts.show('Links to other files work once this note is saved as a file', { action: this.saveAsAction });
       return;
     }
     if (!files.isMarkdownPath(target.path)) {
@@ -691,7 +722,7 @@ export class Workspace {
         await files.openLocal(target.path);
       } catch (err) {
         console.error(err);
-        toasts.show(`Couldn't open ${files.baseName(target.path)}`);
+        toasts.error(`Couldn't open ${files.baseName(target.path)}`);
       }
       return;
     }
@@ -710,7 +741,7 @@ export class Workspace {
       folder = await files.pickFolder('Export all documents to');
     } catch (err) {
       console.error(err);
-      toasts.show("Couldn't show the folder dialog");
+      toasts.error("Couldn't show the folder dialog");
       return;
     }
     if (!folder) return;
@@ -726,7 +757,9 @@ export class Workspace {
       }
     }
     const missed = this.docs.length - written;
-    toasts.show(`Exported ${written} ${written === 1 ? 'document' : 'documents'}${missed ? `; ${missed} couldn't be written` : ''}`, 5000);
+    const done = `Exported ${written} ${written === 1 ? 'document' : 'documents'}`;
+    if (missed) toasts.error(`${done}. ${missed} couldn't be written.`);
+    else toasts.show(done);
   }
 
   async copyMarkdown(): Promise<void> {
@@ -736,7 +769,7 @@ export class Workspace {
       await files.copyText(this.current.content);
       toasts.show('Copied Markdown');
     } catch {
-      toasts.show("Couldn't copy");
+      toasts.error("Couldn't copy");
     }
   }
 
@@ -745,7 +778,7 @@ export class Workspace {
       await files.copyText(text);
       return true;
     } catch {
-      toasts.show("Couldn't copy");
+      toasts.error("Couldn't copy");
       return false;
     }
   }
@@ -836,7 +869,11 @@ export class Workspace {
       await this.library.put($state.snapshot(doc));
     } catch (err) {
       console.error(err);
-      if (!this.storageFailed) toasts.show("Couldn't keep your changes. Save to a file to be safe.", 6000);
+      if (!this.storageFailed) {
+        toasts.error("Couldn't keep your changes in Waffle. Save to a file to be safe.", {
+          action: { label: 'Save to a file', run: () => void this.save() },
+        });
+      }
       this.storageFailed = true;
       return;
     }
@@ -863,6 +900,8 @@ export class Workspace {
       this.editor?.focus();
     } else {
       this.syncEditor();
+      // A document with nothing in it stays in the writing room.
+      if (!this.current.content.trim()) return;
       const anchor = this.editor?.anchor();
       if (this.readStale) {
         this.readSource = this.current.content;
@@ -880,10 +919,9 @@ export class Workspace {
     void this.setMode(this.mode === 'read' ? 'write' : 'read');
   }
 
-  // Find on the page while reading, or the editor's find and replace while writing.
+  // One find bar serves both rooms. The reading room renders it.
   find(): void {
-    if (this.mode === 'read') this.reader?.find();
-    else this.editor?.find();
+    this.reader?.find();
   }
 
   headings(): TocEntry[] {
@@ -904,13 +942,19 @@ export class Workspace {
     }
   }
 
+  findNext(by: 1 | -1): void {
+    this.reader?.findNext(by);
+  }
+
   closeFind(): void {
     this.findOpen = false;
-    this.reader?.focus();
+    if (this.mode === 'read') this.reader?.focus();
+    else this.editor?.focus();
   }
 
   toggleFocus(): void {
     this.focus = !this.focus;
+    if (!this.focus) this.chromeQuiet = false;
     settings.set('focus', this.focus);
   }
 
@@ -922,11 +966,6 @@ export class Workspace {
   toggleContents(): void {
     this.showContents = !this.showContents;
     settings.set('contents', this.showContents);
-  }
-
-  toggleContentsEnabled(): void {
-    this.contentsEnabled = !this.contentsEnabled;
-    settings.set('contentsEnabled', this.contentsEnabled);
   }
 
   async setPageWidth(width: PageWidth): Promise<void> {
@@ -975,10 +1014,6 @@ export class Workspace {
     }
   }
 
-  toggleTheme(): void {
-    this.applyTheme(this.theme === 'dark' ? 'light' : 'dark', true);
-  }
-
   setThemeChoice(choice: Theme | 'system'): void {
     if (choice !== 'system') return this.applyTheme(choice, true);
     this.themeChoice = 'system';
@@ -990,8 +1025,16 @@ export class Workspace {
 
   handleKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
+      if (this.shortcutsOpen) {
+        this.shortcutsOpen = false;
+        return;
+      }
       if (this.outlineOpen) {
         this.outlineOpen = false;
+        return;
+      }
+      if (this.settingsOpen) {
+        this.settingsOpen = false;
         return;
       }
       if (this.menuOpen) {
@@ -1002,13 +1045,13 @@ export class Workspace {
         this.shelfOpen = false;
         return;
       }
-      // The editor uses Escape to return to reading, which must not also close find.
-      if (this.findOpen && this.mode === 'read' && !event.defaultPrevented) this.closeFind();
+      // The editor handles Escape itself: it closes find, or returns to reading.
+      if (this.findOpen && !event.defaultPrevented) this.closeFind();
       return;
     }
-    if (event.key === 'F3' && this.findOpen && this.mode === 'read') {
+    if (event.key === 'F3' && this.findOpen) {
       event.preventDefault();
-      this.reader?.findNext(event.shiftKey ? -1 : 1);
+      this.findNext(event.shiftKey ? -1 : 1);
       return;
     }
     const mod = this.isMac ? event.metaKey : event.ctrlKey;
@@ -1048,8 +1091,6 @@ export class Workspace {
         void this.print();
         break;
       case 'f':
-        // The editor opens its own search panel when it has focus.
-        if (event.defaultPrevented) break;
         event.preventDefault();
         this.find();
         break;
@@ -1066,14 +1107,19 @@ export class Workspace {
         event.preventDefault();
         void this.stepTextScale(0);
         break;
-      case 'g':
-        if (!this.findOpen || this.mode !== 'read') break;
+      case '/':
         event.preventDefault();
-        this.reader?.findNext(event.shiftKey ? -1 : 1);
+        this.menuOpen = false;
+        this.shortcutsOpen = !this.shortcutsOpen;
+        return;
+      case 'g':
+        if (!this.findOpen) break;
+        event.preventDefault();
+        this.findNext(event.shiftKey ? -1 : 1);
         break;
     }
-    // A shortcut acts on the document, so the menu should not stay open over it.
-    if (event.defaultPrevented) this.menuOpen = false;
+    // A shortcut acts on the document, so neither the menu nor the shortcuts sheet stays open over it.
+    if (event.defaultPrevented) this.menuOpen = this.shortcutsOpen = false;
   }
 }
 

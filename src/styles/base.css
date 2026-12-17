@@ -19,7 +19,7 @@ body {
   color: var(--ink);
   font-family: var(--font-ui);
   font-variation-settings: var(--ui-axes);
-  font-size: 14px;
+  font-size: var(--ui-lg);
   line-height: 1.5;
   overflow: hidden;
   transition:
@@ -40,7 +40,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--golden);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
@@ -76,8 +76,8 @@ svg {
 
 .icon-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--r-sm);
   display: inline-grid;
   place-items: center;
@@ -88,9 +88,13 @@ svg {
     color 0.15s;
 }
 
-.icon-btn:hover,
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--ink-strong);
+}
+
 .icon-btn[aria-expanded='true'] {
-  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
   color: var(--ink-strong);
 }
 
@@ -113,7 +117,7 @@ svg {
   height: 32px;
   padding: 0 0.85rem;
   border-radius: var(--r-sm);
-  font-size: 0.8125rem;
+  font-size: var(--ui-md);
   font-weight: 580;
   color: var(--ink);
   background: color-mix(in oklab, var(--ink) 7%, transparent);
@@ -129,101 +133,96 @@ svg {
 }
 
 .btn-primary {
-  background: var(--golden);
-  color: #2b1a0d;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: var(--ink-strong);
+  color: var(--bg);
 }
 
 .btn-primary:hover {
-  background: color-mix(in oklab, var(--golden) 86%, var(--toasted));
+  background: color-mix(in oklab, var(--ink-strong) 86%, var(--bg));
 }
 
 .btn-danger {
   background: var(--berry);
-  color: #fff;
+  color: var(--bg);
 }
 
 .btn-danger:hover {
-  background: color-mix(in oklab, var(--berry) 85%, black);
+  background: color-mix(in oklab, var(--berry) 88%, var(--ink-strong));
 }
 
-/* Tooltips */
+/* One tooltip, placed by lib/tooltip.ts */
 
-[data-tip] {
-  position: relative;
-}
-
-[data-tip]::after {
-  content: attr(data-tip);
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  transform: translate(-50%, -4px);
-  background: var(--ink-strong);
-  color: var(--bg);
-  font-family: var(--font-ui);
-  font-variation-settings: var(--ui-axes);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.3;
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 12px));
   padding: 0.32rem 0.6rem;
   border-radius: var(--r-sm);
-  white-space: nowrap;
-  opacity: 0;
+  background: var(--ink-strong);
+  color: var(--bg);
+  font-size: var(--ui-sm);
+  font-weight: 500;
+  line-height: 1.3;
   pointer-events: none;
-  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-3px);
   transition:
     opacity 0.12s,
-    transform 0.12s;
+    transform 0.12s,
+    visibility 0s linear 0.12s;
 }
 
-[data-tip][data-key]::after {
-  content: attr(data-tip) '   ' attr(data-key);
+.tooltip[data-side='above'] {
+  transform: translateY(3px);
 }
 
-[data-tip]:hover::after,
-[data-tip]:focus-visible::after {
+.tooltip[data-open] {
   opacity: 1;
-  transform: translate(-50%, 0);
-  transition-delay: 0.5s;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
 
-[data-tip-align='end']::after {
-  left: auto;
-  right: 0;
-  transform: translate(0, -4px);
+.tooltip-key {
+  flex: none;
+  color: color-mix(in oklab, var(--bg) 66%, var(--ink-strong));
+  white-space: nowrap;
 }
 
-[data-tip-align='end']:hover::after,
-[data-tip-align='end']:focus-visible::after {
-  transform: translate(0, 0);
+@media print {
+  .tooltip {
+    display: none;
+  }
 }
 
-[data-tip-align='above']::after {
-  top: auto;
-  bottom: calc(100% + 8px);
-  left: 0;
-  transform: translate(0, 4px);
-}
-
-[data-tip-align='above']:hover::after,
-[data-tip-align='above']:focus-visible::after {
-  transform: translate(0, 0);
-}
-
-/* The two rooms share one stage and cross-fade */
+/* The two rooms share one stage and cross-fade, each from its own side.
+   The stage clips, so the hidden room adds nothing to scroll to. */
 
 .view {
   position: absolute;
   inset: 0;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(6px);
   pointer-events: none;
   transition:
     opacity var(--dur) var(--ease-out),
     transform var(--dur) var(--ease-out),
     visibility 0s linear var(--dur);
+}
+
+.view-read {
+  transform: translateX(-10px);
+}
+
+.view-write {
+  transform: translateX(10px);
 }
 
 .view.is-active {

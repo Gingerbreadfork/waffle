@@ -2,25 +2,29 @@
   import { getWorkspace } from '../lib/workspace.svelte';
 
   const ws = getWorkspace();
+
+  const plural = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'word' : 'words'}`;
+  const quiet = $derived(ws.chromeQuiet && ws.focus && ws.mode === 'write');
 </script>
 
-<footer class={['strip', { show: ws.mode === 'write' }]}>
-  <div class="side">
-    <span>{ws.stats.words.toLocaleString()} {ws.stats.words === 1 ? 'word' : 'words'}</span>
-    {#if ws.stats.minutes > 0}
-      <span>{ws.stats.minutes} min read</span>
+<!-- Keyboard focus landing here brings the strip back, so it is never used unseen. -->
+<footer class={['strip', { show: ws.mode === 'write', quiet }]} onfocusin={() => (ws.chromeQuiet = false)}>
+  <div class="side counts">
+    {#if ws.selectedWords > 0}
+      <span>{plural(ws.selectedWords)} selected</span>
+    {:else}
+      <span>{plural(ws.stats.words)}</span>
+      {#if ws.stats.minutes > 0}
+        <span class="minutes">{ws.stats.minutes} min read</span>
+      {/if}
     {/if}
   </div>
   <div class="side">
-    <button
-      class="focus"
-      aria-pressed={ws.focus}
-      data-tip="Dim everything except the paragraph you're in"
-      data-tip-align="above"
-      onclick={() => ws.toggleFocus()}>Focus</button
-    >
+    <button class="focus" aria-pressed={ws.focus} data-tip="Dim everything except the paragraph you're in" onclick={() => ws.toggleFocus()}>
+      Focus
+    </button>
     {#if ws.storageFailed}
-      <button class="save dirty" onclick={() => ws.saveAs()}>Not saved. Save to a file</button>
+      <button class="save failed" onclick={() => ws.saveAs()}>Not saved. Save to a file</button>
     {:else}
       <span class={['save', { dirty: ws.dirty }]}>{ws.saveLabel}</span>
     {/if}
@@ -38,8 +42,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1rem;
     padding: 0 1rem;
-    font-size: 0.75rem;
+    font-size: var(--ui-sm);
     color: var(--ink-soft);
     font-variant-numeric: tabular-nums;
     background: var(--bg);
@@ -56,16 +61,31 @@
     opacity: 1;
   }
 
+  /* Focus mode: fades slowly while typing and comes straight back. */
+  .strip.show.quiet:not(:focus-within) {
+    opacity: 0;
+    transition: opacity 0.9s var(--ease-out);
+  }
+
   .side {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .counts {
+    flex: none;
   }
 
   .focus {
-    padding: 0.2rem 0.55rem;
+    flex: none;
+    height: 24px;
+    padding: 0 0.6rem 0 0.5rem;
+    border: 1px solid var(--line-control);
     border-radius: var(--r-sm);
-    color: var(--ink-soft);
+    color: var(--ink);
+    font-weight: 520;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -79,36 +99,64 @@
     width: 8px;
     height: 8px;
     border-radius: 2px;
-    border: 1.5px solid currentColor;
+    border: 1.5px solid var(--line-control);
     transition:
       background-color 0.15s,
       border-color 0.15s;
   }
 
   .focus:hover {
-    background: color-mix(in oklab, var(--ink) 8%, transparent);
-    color: var(--ink);
+    background: var(--hover);
+    color: var(--ink-strong);
   }
 
   .focus[aria-pressed='true'] {
-    color: var(--toasted);
+    background: var(--thumb);
+    color: var(--ink-strong);
   }
 
   .focus[aria-pressed='true']::before {
-    background: var(--golden);
-    border-color: var(--golden);
+    background: var(--here);
+    border-color: var(--here);
   }
 
   .save {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     transition: color 0.2s;
   }
 
   .save.dirty {
-    color: var(--berry);
+    color: var(--ink);
   }
 
-  button.save {
+  .save.dirty::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--berry);
+    vertical-align: 1px;
+  }
+
+  .save.failed {
+    color: var(--berry);
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+
+  @media (max-width: 460px) {
+    .minutes {
+      display: none;
+    }
+  }
+
+  @media print {
+    .strip {
+      display: none;
+    }
   }
 </style>

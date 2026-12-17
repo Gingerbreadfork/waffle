@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown, deriveTitle, snippet, docStats, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from './markdown';
+import { renderMarkdown, contentsEntries, deriveTitle, snippet, docStats, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from './markdown';
 
 describe('renderMarkdown', () => {
   it('marks blocks with their source lines', () => {
@@ -34,9 +34,31 @@ describe('renderMarkdown', () => {
     expect(html).toContain('class="task done"');
   });
 
+  it('names each task box after its item', () => {
+    const { html } = renderMarkdown('- [ ] buy *oat* `milk` & "eggs"\n- [x]\n');
+    expect(html).toContain('aria-label="buy oat milk &amp; &quot;eggs&quot;"');
+    expect(html).toContain('aria-label="Task" checked');
+  });
+
   it('collects the contents with unique ids', () => {
     const { toc } = renderMarkdown('# A\n\n## B\n\n## B\n');
     expect(toc.map((e) => e.id)).toEqual(['a', 'b', 'b-1']);
+  });
+});
+
+describe('contentsEntries', () => {
+  const levels = (src: string) => contentsEntries(renderMarkdown(src).toc).map((e) => `${e.level} ${e.text}`);
+
+  it('leaves out a lone title and promotes the rest', () => {
+    expect(levels('# T\n\n## A\n\n### B\n\n#### C\n\n##### D\n')).toEqual(['1 A', '2 B', '3 C']);
+  });
+
+  it('keeps every heading when there are several top-level ones', () => {
+    expect(levels('# A\n\n## B\n\n# C\n\n#### D\n')).toEqual(['1 A', '2 B', '1 C']);
+  });
+
+  it('keeps a top-level heading that is not the first', () => {
+    expect(levels('## A\n\n# B\n')).toEqual(['2 A', '1 B']);
   });
 });
 

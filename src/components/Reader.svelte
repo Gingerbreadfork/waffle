@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getWorkspace, BAR_INSET } from '../lib/workspace.svelte';
-  import { renderMarkdown, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from '../lib/markdown';
+  import { renderMarkdown, contentsEntries, needsMoreLanguages, loadAllLanguages, needsMath, loadMath } from '../lib/markdown';
   import { drawDiagrams } from '../lib/diagrams';
   import { openExternal, localImageSrc, native } from '../lib/files';
   import Find from './Find.svelte';
@@ -8,6 +8,7 @@
   const ws = getWorkspace();
 
   let root = $state<HTMLElement>();
+  let grid = $state<HTMLElement>();
   let article = $state<HTMLElement>();
   let activeId = $state('');
   let finder = $state<ReturnType<typeof Find>>();
@@ -32,13 +33,13 @@
     const theme = ws.theme;
     if (article) void drawDiagrams(article, theme);
   });
-  const tocEntries = $derived(rendered.toc.filter((entry) => entry.level <= 3));
+  const tocEntries = $derived(contentsEntries(rendered.toc));
   const empty = $derived(ws.readSource.trim() === '');
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  // The contents fit when each margin beside the page has room for them.
-  const tocFits = $derived(ws.measureRem !== null && viewWidth >= (ws.measureRem + 32) * rem);
+  // The page, its padding and gaps, and the narrowest margin the contents can use: --toc-min below.
+  const tocShown = $derived(tocEntries.length > 1 && viewWidth >= (ws.measureRem + 17) * rem);
 
   ws.reader = {
     anchor,
@@ -47,6 +48,7 @@
     getScrollTop: () => root?.scrollTop ?? 0,
     setScrollTop: (top) => {
       if (root) root.scrollTop = top;
+      settleBar();
     },
     focus: () => root?.focus({ preventScroll: true }),
     find: () => void finder?.open(),
@@ -110,6 +112,7 @@
     if (exact) y = r.top + ((line - start) / (end - start)) * r.height;
     else y = line >= end ? r.bottom : r.top;
     root.scrollTop += y - (rootRect.top + offset);
+    settleBar();
     if (highlight) {
       el.classList.remove('is-here');
       void el.offsetWidth;
@@ -122,6 +125,7 @@
     if (!root || !article) return;
     const el = article.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
     if (!el) return;
+    if (headings.includes(el)) pin(id);
     const top = root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - BAR_INSET - 20;
     root.scrollTo({ top, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
   }
@@ -133,8 +137,11 @@
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
+      rested = null;
       updateProgress();
-      updateActive();
+      updateBar();
+      if (pinned) pin(pinned);
+      else updateActive();
     });
   }
 
@@ -144,22 +151,98 @@
     ws.progress = max > 0 ? Math.min(1, root.scrollTop / max) : 0;
   }
 
+  // The headings in the contents, in order.
+  let headings: HTMLElement[] = [];
+
+  // Marks the last heading above a line a third of the way down the view. Over the final
+  // stretch the line sinks to the bottom, so the headings at the end still get their turn.
   function updateActive() {
-    if (!root || !article) return;
-    const topY = root.getBoundingClientRect().top + BAR_INSET + 24;
+    if (!root) return;
+    const view = root.getBoundingClientRect();
+    const max = root.scrollHeight - root.clientHeight;
+    const stretch = Math.min(max, (view.height * 2) / 3);
+    const sunk = stretch > 0 ? Math.max(0, root.scrollTop - (max - stretch)) / stretch : 0;
+    const lineY = view.top + view.height / 3 + Math.min(1, sunk) * ((view.height * 2) / 3);
     let id = '';
-    for (const heading of article.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id]')) {
-      if (heading.getBoundingClientRect().top <= topY) id = heading.id;
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top <= lineY) id = heading.id;
       else break;
     }
     activeId = id;
   }
 
+  let pinned = '';
+  let pinTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // A heading that was asked for stays marked until the page has stopped moving,
+  // as one near the end can't reach the line.
+  function pin(id: string) {
+    pinned = activeId = id;
+    clearTimeout(pinTimer);
+    pinTimer = setTimeout(() => (pinned = ''), 150);
+  }
+
+  // How far the page must move one way before the bar follows it.
+  const HIDE_AFTER = 24;
+  const SHOW_AFTER = 6;
+  let lastTop = 0;
+  let travel = 0;
+
+  // The bar leaves while the page moves down and returns when it moves up or reaches the top.
+  function updateBar() {
+    if (!root) return;
+    const max = root.scrollHeight - root.clientHeight;
+    const top = Math.min(Math.max(root.scrollTop, 0), max);
+    const delta = top - lastTop;
+    lastTop = top;
+    if (ws.mode !== 'read' || top <= BAR_INSET) {
+      travel = 0;
+      ws.barHidden = false;
+      return;
+    }
+    if (!delta) return;
+    travel = delta > 0 === travel > 0 ? travel + delta : delta;
+    if (travel > HIDE_AFTER) ws.barHidden = true;
+    else if (travel < -SHOW_AFTER) ws.barHidden = false;
+  }
+
+  // Keeps a jump made by the app from counting as the reader scrolling.
+  function settleBar() {
+    lastTop = root?.scrollTop ?? 0;
+    travel = 0;
+  }
+
+  // Another document or room starts with the bar showing.
+  $effect(() => {
+    void ws.current?.id;
+    void ws.mode;
+    travel = 0;
+    ws.barHidden = false;
+  });
+
   // A new page may not scroll at all, so nothing else would refresh these.
   $effect(() => {
     void rendered;
+    const page = article;
+    headings = page ? tocEntries.flatMap((entry) => page.querySelector<HTMLElement>(`#${CSS.escape(entry.id)}`) ?? []) : [];
     updateProgress();
     updateActive();
+  });
+
+  let fontsReady = $state(false);
+  void document.fonts.ready.then(() => (fontsReady = true));
+
+  // A table that overflows the column however its cells wrap is given the room it asks for.
+  $effect(() => {
+    void rendered;
+    void viewWidth;
+    void ws.measureRem;
+    void fontsReady;
+    if (!article) return;
+    const wraps = Array.from(article.querySelectorAll<HTMLElement>('.table-wrap'));
+    for (const wrap of wraps) wrap.classList.remove('is-wide');
+    const wide = wraps.filter((wrap) => wrap.scrollWidth > wrap.clientWidth);
+    for (const wrap of wide) wrap.classList.add('is-wide');
   });
 
   async function onclick(event: MouseEvent) {
@@ -194,6 +277,18 @@
     }
   }
 
+  // Opens the writing room with the cursor on the source line of `block` shown at `clientY`.
+  function editAt(block: HTMLElement, clientY: number) {
+    if (!root) return;
+    const r = block.getBoundingClientRect();
+    const [start, end] = lineRange(block);
+    const fraction = Math.min(0.999, Math.max(0, (clientY - r.top) / (r.height || 1)));
+    const line = start + Math.floor(fraction * (end - start));
+    const offset = r.top + ((line - start) / (end - start)) * r.height - root.getBoundingClientRect().top;
+    window.getSelection()?.removeAllRanges();
+    void ws.setMode('write', { anchor: { line, offset }, moveCursor: true });
+  }
+
   // Ctrl or Cmd and double-click a block to edit it: the line under the pointer opens under the cursor.
   // A plain double-click is left to select a word.
   function ondblclick(event: MouseEvent) {
@@ -201,14 +296,73 @@
     const target = event.target as HTMLElement;
     if (target.closest('a, button, input, pre')) return;
     const block = target.closest<HTMLElement>('[data-line]');
-    if (!block || !root) return;
+    if (block) editAt(block, event.clientY);
+  }
+
+  const EDIT_SIZE = 26;
+  // The margin the edit button needs beside the page.
+  const EDIT_GUTTER = 34;
+  const EDIT_REST = 400;
+
+  // The block the pointer is resting on, and where its edit button sits in the grid.
+  let rested = $state.raw<{ block: HTMLElement; top: number; left: number; page: typeof rendered } | null>(null);
+  // Dropped once the page is rendered again, which replaces the block.
+  const edit = $derived(rested?.page === rendered ? rested : null);
+  let rest: ReturnType<typeof setTimeout> | undefined;
+
+  function onpointermove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    clearTimeout(rest);
+    if (event.buttons) return;
+    const target = event.target as HTMLElement;
+    rest = setTimeout(() => offerEdit(target), EDIT_REST);
+  }
+
+  function onpointerleave() {
+    clearTimeout(rest);
+    rested = null;
+  }
+
+  function offerEdit(target: HTMLElement) {
+    if (target.closest('.edit-here')) return;
+    const block = article?.contains(target) ? target.closest<HTMLElement>('[data-line]') : null;
+    if (!block || !article || !grid || !root) {
+      rested = null;
+      return;
+    }
+    const origin = grid.getBoundingClientRect();
+    const left = article.getBoundingClientRect().left - origin.left - EDIT_GUTTER;
+    if (left < 0) {
+      rested = null;
+      return;
+    }
     const r = block.getBoundingClientRect();
-    const [start, end] = lineRange(block);
-    const fraction = Math.min(0.999, Math.max(0, (event.clientY - r.top) / r.height));
-    const line = start + Math.floor(fraction * (end - start));
-    const offset = r.top + ((line - start) / (end - start)) * r.height - root.getBoundingClientRect().top;
-    window.getSelection()?.removeAllRanges();
-    void ws.setMode('write', { anchor: { line, offset }, moveCursor: true });
+    const line = firstLine(block);
+    const visibleTop = root.getBoundingClientRect().top + BAR_INSET + 8;
+    const y = Math.min(Math.max(line.top + (line.height - EDIT_SIZE) / 2, visibleTop), Math.max(r.top, r.bottom - EDIT_SIZE));
+    rested = { block, top: y - origin.top, left, page: rendered };
+  }
+
+  // Where the first line of text in a block sits, or the top of a block that opens with none.
+  function firstLine(block: HTMLElement): { top: number; height: number } {
+    const r = block.getBoundingClientRect();
+    if (!block.matches('figure, .diagram, hr')) {
+      const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        const rect = range.getClientRects()[0];
+        if (rect?.height) return rect;
+      }
+    }
+    return { top: r.top, height: Math.min(r.height, EDIT_SIZE) };
+  }
+
+  function editHere(event: MouseEvent) {
+    if (!edit) return;
+    const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    editAt(edit.block, r.top + r.height / 2);
   }
 
   function onchange(event: Event) {
@@ -227,9 +381,11 @@
   aria-label="Reading"
   bind:clientWidth={viewWidth}
   {onscroll}
+  {onpointermove}
+  {onpointerleave}
 >
-  <div class="read-grid">
-    {#if ws.contentsEnabled && tocEntries.length > 1 && tocFits}
+  <div class={['read-grid', { 'has-toc': tocShown }]} bind:this={grid}>
+    {#if tocShown}
       <nav class="toc" aria-label="Contents">
         <button class="toc-toggle" aria-expanded={ws.showContents} aria-controls="toc-list" onclick={() => ws.toggleContents()}>
           Contents
@@ -263,6 +419,20 @@
       <article class="paper" bind:this={article} {onclick} {ondblclick} {onchange}>
         {@html rendered.html}
       </article>
+      {#if edit}
+        <button
+          class="edit-here"
+          style:top="{edit.top}px"
+          style:left="{edit.left}px"
+          tabindex="-1"
+          aria-label="Edit here"
+          data-tip="Edit here"
+          data-key="{ws.modKey} double-click"
+          onclick={editHere}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 15.5l.7-3.2 8.3-8.3a1.3 1.3 0 0 1 1.8 0l.7.7a1.3 1.3 0 0 1 0 1.8l-8.3 8.3-3.2.7zM12.4 5.1l2.5 2.5" /></svg>
+        </button>
+      {/if}
     {/if}
   </div>
 </section>
@@ -275,13 +445,34 @@
     overflow-x: hidden;
     outline: none;
     scroll-padding-top: calc(var(--bar-h) + 1rem);
+    /* Lets the grid measure the view in cqw */
+    container-type: inline-size;
   }
 
   .read-grid {
+    --pad: 1.5rem;
+    --gap: 2rem;
+    --toc-min: 0px;
+    /* The room left over once the page has its full width */
+    --free: calc(100cqw - 2 * var(--pad) - 2 * var(--gap) - var(--measure));
+    --bleed: 0px;
+    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
-    column-gap: 2rem;
-    padding: calc(var(--bar-h) + 3.5rem) 1.5rem 30vh;
+    grid-template-columns: minmax(var(--toc-min), 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
+    column-gap: var(--gap);
+    padding: calc(var(--bar-h) + 3.5rem) var(--pad) 30vh;
+  }
+
+  /* How far a wide block may run past the page: the gap and the margin on its right */
+  @supports (width: 1cqw) {
+    .read-grid {
+      --bleed: calc(var(--gap) + max(0px, var(--free) - max(var(--toc-min), var(--free) / 2)));
+    }
+  }
+
+  /* The contents keep a margin of their own, and the page moves off centre when that takes more than half the room. */
+  .read-grid.has-toc {
+    --toc-min: 10rem;
   }
 
   .read-grid > :global(.paper) {
@@ -297,12 +488,12 @@
     top: calc(var(--bar-h) + 3.5rem);
     /* Grows to fit long headings, up to the width of the margin. */
     width: max-content;
-    min-width: 13.5rem;
+    min-width: min(13.5rem, 100%);
     max-width: 100%;
     max-height: calc(100dvh - var(--bar-h) - 6rem);
     overflow-y: auto;
     padding-right: 0.5rem;
-    font-size: 0.78rem;
+    font-size: var(--ui-md);
     line-height: 1.35;
     scrollbar-width: none;
   }
@@ -311,17 +502,22 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    margin-bottom: 0.35rem;
-    padding: 0.32rem 0.65rem;
+    min-height: 28px;
+    margin-bottom: 0.25rem;
+    padding: 0 0.65rem;
     border-left: 2px solid transparent;
-    font-size: 0.72rem;
+    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    font-size: var(--ui-sm);
     font-weight: 600;
     color: var(--ink-soft);
-    transition: color 0.15s;
+    transition:
+      color 0.15s,
+      background-color 0.15s;
   }
 
   .toc-toggle:hover {
     color: var(--ink-strong);
+    background: var(--hover);
   }
 
   .toc-toggle svg {
@@ -381,23 +577,66 @@
 
   .toc-link.lvl-3 {
     padding-left: 1.95rem;
-    font-size: 0.74rem;
+    font-size: var(--ui-sm);
   }
 
   .toc-link:hover {
     color: var(--ink-strong);
-    background: color-mix(in oklab, var(--golden) 9%, transparent);
+    background: var(--hover);
   }
 
   .toc-link.active {
     color: var(--ink-strong);
-    border-left-color: var(--golden);
+    border-left-color: var(--here);
     font-weight: 620;
+  }
+
+  /* Sits in the gap beside the page, level with the block it edits */
+  .edit-here {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-sm);
+    color: var(--ink-soft);
+    animation: edit-in 0.18s var(--ease-out);
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
+
+  .edit-here:hover {
+    color: var(--ink-strong);
+    background: var(--hover);
+  }
+
+  .edit-here svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @keyframes edit-in {
+    from {
+      opacity: 0;
+    }
   }
 
   @media (max-width: 640px) {
     .read-grid {
-      padding: calc(var(--bar-h) + 2rem) 1.25rem 30vh;
+      --pad: 1.25rem;
+      padding-top: calc(var(--bar-h) + 2rem);
+    }
+  }
+
+  @media print {
+    .edit-here {
+      display: none;
     }
   }
 </style>
