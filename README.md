@@ -32,16 +32,18 @@ processor.
 ## What it does
 
 **Reads like a book.** The reading room is set in Fraunces at a measure of about 70
-characters, with generous leading and headings that get the display cut of the face. On a
-wide screen a table of contents sits beside the column, follows you as you scroll, and marks
-the section you're in. A thin line under the top bar shows how far through the document you
-are. Smart quotes, dashes and ellipses are applied on display and never written to your
-file.
+characters, with generous leading and headings that get the display cut of the face. When
+there's room, a table of contents sits beside the column, follows you as you scroll, and
+marks the section you're in. The top bar slides away as you read down the page and comes
+back when you scroll up, and a thin line at the top shows how far through the document you
+are. Tables, code and diagrams too wide for the column run out into the margin, so the text
+never has to widen to fit them. Smart quotes, dashes and ellipses are applied on display and
+never written to your file.
 
 **Lets you set the page.** Click Contents above the table of contents to fold it away, and
-again to bring it back. The menu sets the page width: narrow, medium, wide, or the full
-window, and the text size, from 85% to 150%. Ctrl+= and Ctrl+- step the size and Ctrl+0
-resets it. Both rooms share the width and size, so the switch between them still feels like
+again to bring it back. The Aa button in the top bar sets the page width (narrow, medium or
+wide), the text size from 85% to 150%, and the theme. Ctrl+= and Ctrl+- step the size and
+Ctrl+0 resets it. Both rooms share the width and size, so the switch between them still feels like
 the same sheet, and changing either keeps your place.
 
 **Renders all of it.** Headings, lists, task lists, quotes, tables, footnotes, images with
@@ -53,10 +55,12 @@ pockets.
 **Lets you tick things off while reading.** Task list checkboxes are live. Tick one and the
 `[ ]` in your Markdown becomes `[x]`, with nothing else touched.
 
-**Finds things on the page.** Ctrl+F in the reading room highlights every match in the
-rendered text, and Enter steps through them, scrolling code blocks and wide tables sideways
-when a match is out of view. A straight quote finds a curly one, and a phrase still matches
-where your source breaks it across lines.
+**Finds things in either room.** Ctrl+F opens the same find bar wherever you are, and it
+keeps what you typed when you switch rooms. In the reading room it highlights every match in
+the rendered text, and Enter steps through them, scrolling code blocks and wide tables
+sideways when a match is out of view. In the writing room it searches the source, and Ctrl+H
+adds a Replace row. Match case and whole word are two toggles in the field. A straight quote
+finds a curly one, and a phrase still matches where your source breaks it across lines.
 
 <p align="center">
   <picture>
@@ -68,10 +72,11 @@ where your source breaks it across lines.
 **Writes in plain text.** The writing room is a CodeMirror editor in a monospace face, the
 same column width as the page so the switch feels like turning over the same sheet.
 Headings grow, bold and italic show, links are coloured, fenced code is highlighted in its
-own language, and the Markdown punctuation is a muted ochre so it stays legible without
-shouting. Enter continues a list, Tab indents it, Ctrl+B, Ctrl+I and Ctrl+K wrap or unwrap
-the selection, and Ctrl+F opens find and replace. Spelling is checked as you type, using
-your system's dictionaries, and can be turned off in the menu.
+own language, and the Markdown punctuation is a quiet grey so it stays legible without
+shouting. The `#` marks of a heading hang in the margin, so heading text lines up with the
+text below it. Enter continues a list, Tab indents it, and Ctrl+B, Ctrl+I and Ctrl+K wrap or
+unwrap the selection. Spelling is checked as you type, using your system's dictionaries, and
+can be turned off under Aa.
 
 <p align="center">
   <picture>
@@ -86,7 +91,8 @@ you come back to reading, the block you were editing glows for a moment so your 
 it. Hold Ctrl (⌘ on a Mac) and double-click any paragraph while reading, and the editor
 opens with the cursor on that line. A plain double-click selects a word, as usual.
 
-**Focus mode.** One switch in the bottom bar dims everything except the paragraph you're in.
+**Focus mode.** One switch in the bottom bar dims everything except the paragraph you're in,
+keeps the line you're typing at a steady height, and fades both bars away while you type.
 
 <p align="center">
   <img src="docs/screenshots/focus-dark.png" width="920" alt="Focus mode in the writing room: every paragraph but the current one is dimmed">
@@ -94,22 +100,25 @@ opens with the cursor on that line. A plain double-click selects a word, as usua
 
 **Saves as you type.** Every document is stored under your app data directory half a second
 after you stop typing, together with where you were reading and where your cursor was.
-Close the app mid-sentence and the sentence is there when you come back.
+Close the app mid-sentence and the sentence is there when you come back. A document kept
+this way is a note, and the bottom bar reads Kept in Waffle.
 
 **Works with files too.** Open `.md` files through the dialog, drop them on the window, or
 open them from your file manager: Waffle registers itself for Markdown files, and a file
-opened while Waffle is running goes to the window you already have. The menu lists recent
-files, even ones you've taken off the list, and Show in folder opens the file's folder.
-Save writes back to the same path; the title shows a dot and the bottom bar says so while a
+opened while Waffle is running goes to the window you already have. The documents drawer
+lists recent files, even ones you've taken off the list, and Show in folder in the menu
+opens the file's folder. The top bar shows the file's name and folder beside the title. Save
+writes back to the same path; the title shows a dot and the bottom bar says Edited while a
 file has changes that aren't on disk, and closing the window with unsaved files offers to
 save them first. When another program changes the open file, Waffle picks up the new text
 as long as you haven't edited your copy in the meantime.
 
-**Keeps a list.** The documents drawer shows everything you've written or opened, newest
-first, with a snippet, when you last touched it, and the file it came from, flagged when it
-has unsaved changes or its file has gone missing. Type to filter the list, and press Enter to
-open the first match. Deleting asks once, inline. Removing a file-backed document only takes
-it off the list.
+**Keeps a list.** The documents drawer shows everything you've written or opened, grouped
+by when you last touched it, with a snippet and an icon that tells a note from a file. A
+file shows its name, and is flagged when it has unsaved changes or has gone missing. Type to
+filter the list, press Enter to open the first match, or walk it with the arrow keys.
+Deleting a note happens at once and offers Undo. Removing a file only takes it off the list,
+and asks first only when it has changes that aren't saved.
 
 <p align="center">
   <img src="docs/screenshots/documents-light.png" width="920" alt="The documents drawer open over the reading room">
@@ -119,13 +128,13 @@ it off the list.
 reading room with a stylesheet made for paper. Export all documents writes every document
 in the list into a folder you choose, one Markdown file each, for a backup or a move.
 
-**Follows your desktop.** Light and dark themes track the system setting until you pin one
-with the button in the top bar, and the menu's Theme choice sets it back to System.
+**Follows your desktop.** Light and dark themes track the system setting until you pick one
+under Aa in the top bar, where System sets it back.
 The window title is the document title.
 
 **Keeps itself up to date.** The desktop app looks for a new release shortly after it starts
-and every few hours, downloads it in the background, and puts a gold dot on the menu button
-when it's ready. Choose Restart to update in the menu to install it. The deb and rpm
+and every few hours, downloads it in the background, and puts a dot on the menu button when
+it's ready. Choose Restart in the notice, or Restart to update in the menu, to install it. The deb and rpm
 packages install system-wide, so they ask for your password first. The Flatpak is updated
 by Flathub instead.
 
@@ -154,24 +163,26 @@ place of Ctrl.
 | --- | --- |
 | Switch between reading and writing | Ctrl+E |
 | Back to reading | Esc |
-| Go to a heading | Ctrl+Shift+O |
+| Go to a heading | Ctrl+Shift+O, or click the title |
 | Edit the paragraph under the pointer | Ctrl+double-click it while reading |
 | Focus mode | Focus, in the bottom bar |
-| Page width | Page width, in the menu at the top right |
+| Page width, theme, spelling | Aa, in the top bar |
 | Larger, smaller, reset text | Ctrl+=, Ctrl+-, Ctrl+0 |
+| Find | Ctrl+F |
+| Next match, previous match | Enter, Shift+Enter, or F3, Shift+F3 |
+| Close find | Esc |
+| Every shortcut, on one sheet | Ctrl+/ |
 
 | Reading | |
 | --- | --- |
-| Find on the page | Ctrl+F |
-| Next match, previous match | Enter, Shift+Enter, or F3, Shift+F3 |
-| Close find | Esc |
 | Fold the contents away or back | Click Contents above them |
+| Edit one paragraph | Rest the pointer on it and click the pencil in the margin |
 
 | Writing | |
 | --- | --- |
 | Bold, italic | Ctrl+B, Ctrl+I |
 | Link | Ctrl+K |
-| Find and replace | Ctrl+F |
+| Find and replace | Ctrl+H |
 | Continue a list | Enter |
 | Indent, outdent | Tab, Shift+Tab |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
@@ -180,16 +191,17 @@ place of Ctrl.
 | --- | --- |
 | Show your documents | Ctrl+\ |
 | Open a Markdown file | Ctrl+O |
-| Save to a file, save as | Ctrl+S, Ctrl+Shift+S |
+| Save, save as | Ctrl+S, Ctrl+Shift+S |
 | Print | Ctrl+P |
 | New document | Ctrl+N |
 | Close the window, quit | Ctrl+W, Ctrl+Q |
+| Bring back a deleted document | Undo in the notice, or Ctrl+Z in the drawer |
 | Export, copy, delete | The menu at the top right |
 
 ### Small things you'll notice
 
-- A new document opens straight into the writing room. An empty one you switch to reading
-  offers a button back.
+- A new document opens straight into the writing room, and stays there until it has
+  something to read.
 - The title in the top bar is the `title` in the document's front matter, or else its first
   heading, or else its first line.
 - Front matter at the top of a file, as Jekyll, Hugo and Obsidian write it, is folded into a
@@ -201,7 +213,8 @@ place of Ctrl.
   heading if there is one, and a link to any other file opens it in its usual app.
 - Select some text before pressing Ctrl+F and find starts with it.
 - The contents only appear when there's room for them beside the page. A narrower page
-  makes room on a smaller window.
+  makes room on a smaller window, and the title in the top bar opens the same list of
+  headings at any size.
 - Paste or drop an image while writing a document that's saved to a file, and it's copied
   into an `assets` folder beside the file and linked where you put it.
 - Press Ctrl+B with nothing selected and the word under the cursor is wrapped. Press it
@@ -230,21 +243,21 @@ not the surface.
 
 Both themes are built on low-chroma warm neutrals: a paper tone for the light room and a
 warm charcoal for the dark one, with text set a little below maximum contrast so it holds up
-over a long session. Gold is reserved for the small things: the butter pat in the mode
-switch, checkboxes, the mark beside the current section, the rule ornament. Links are a
-muted blueberry, the one cool colour on the page. Markup punctuation in the editor is an
-ochre a few steps darker than the gold, so it reads as structure rather than decoration.
+over a long session. Gold means one thing in the interface: where you are. It marks reading
+progress, the current section, the current match and the open document. On the page it is
+kept for small marks: checkboxes, list markers, the rule ornament. Controls are neutral.
+Links are a muted blueberry, the one cool colour on the page. Markup punctuation in the
+editor is a soft grey, so it reads as structure rather than text.
 
 Two typefaces carry the whole app. Fraunces, a soft old-style serif with optical sizing,
 sets the reading room: the text cut for body copy and the display cut, with its wonky
-alternates, for headings and the wordmark. Recursive sets everything else from a single
+alternates, for headings. Recursive sets everything else from a single
 variable font: its sans axis for the interface and its monospace axis for the editor. Both
 are bundled, so Waffle looks the same on every machine.
 
-The mode switch is a two-pocket waffle with a pat of butter that slides to the active room.
-It is the one place the app allows itself a bounce. Everything else moves only to show you
-what changed: a short cross-fade between rooms, a drawer that slides, a block that glows once
-when you return to it.
+Things move only to show you what changed: the two rooms come in from opposite sides, the
+drawer slides, the top bar steps out of the way while you read, and a block glows once when
+you return to it.
 
 ## Under the hood
 
