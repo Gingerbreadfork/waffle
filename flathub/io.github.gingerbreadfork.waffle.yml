@@ -20,7 +20,7 @@ modules:
       - ar -x waffle.deb
       - tar -xf data.tar.gz
       - install -Dm755 usr/bin/waffle /app/bin/waffle
-      - install -Dm644 usr/share/applications/Waffle.desktop /app/share/applications/io.github.gingerbreadfork.waffle.desktop
+      - install -Dm644 usr/share/applications/*.desktop /app/share/applications/io.github.gingerbreadfork.waffle.desktop
       - sed -i 's/^Icon=.*/Icon=io.github.gingerbreadfork.waffle/' /app/share/applications/io.github.gingerbreadfork.waffle.desktop
       - install -Dm644 usr/share/icons/hicolor/128x128/apps/waffle.png /app/share/icons/hicolor/128x128/apps/io.github.gingerbreadfork.waffle.png
       - install -Dm644 usr/share/icons/hicolor/256x256@2/apps/waffle.png /app/share/icons/hicolor/256x256/apps/io.github.gingerbreadfork.waffle.png

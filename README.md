@@ -144,9 +144,9 @@ Grab the package for your system from the
 [Releases](https://github.com/Gingerbreadfork/waffle/releases) page.
 
 ```sh
-sudo dnf install ./Waffle-*.x86_64.rpm            # Fedora, RHEL, openSUSE
-sudo apt install ./Waffle_*_amd64.deb             # Debian, Ubuntu, Mint
-chmod +x Waffle_*.AppImage && ./Waffle_*.AppImage # anything else
+sudo dnf install ./waffle-editor-*.x86_64.rpm                   # Fedora, RHEL, openSUSE
+sudo apt install ./waffle-editor_*_amd64.deb                    # Debian, Ubuntu, Mint
+chmod +x waffle-editor_*.AppImage && ./waffle-editor_*.AppImage # anything else
 ```
 
 On Windows, run `Waffle_*_x64-setup.exe`. It installs for the current user and needs no

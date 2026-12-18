@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "waffle-editor",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "conflicts": ["waffle (<< 1.0)"],
+        "replaces": ["waffle (<< 1.0)"]
+      },
+      "rpm": {
+        "obsoletes": ["waffle < 1.0"]
+      }
+    }
+  }
+}
