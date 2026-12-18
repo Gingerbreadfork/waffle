@@ -56,6 +56,12 @@
     <display_length compare="ge">520</display_length>
   </requires>
   <releases>
+    <release version="0.3.1" date="2026-12-18">
+      <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.3.1</url>
+      <description>
+        <p>The Linux packages are now called waffle-editor. On Fedora the old name clashed with an unrelated system library, so system updates could remove Waffle and newer releases would not install. Existing installs upgrade to the new name automatically.</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-17">
       <url>https://github.com/Gingerbreadfork/waffle/releases/tag/v0.3.0</url>
       <description>
